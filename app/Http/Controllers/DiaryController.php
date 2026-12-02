@@ -53,32 +53,36 @@ class DiaryController extends Controller
             return;
         }
 
-        Schema::table('diaries', function (Blueprint $table) {
-            if (!Schema::hasColumn('diaries', 'remind_days_before')) {
-                $table->unsignedSmallInteger('remind_days_before')->default(0)->after('needs_follow_up');
-            }
-            if (!Schema::hasColumn('diaries', 'reminder_date')) {
-                $table->date('reminder_date')->nullable()->index()->after('remind_days_before');
-            }
-            if (!Schema::hasColumn('diaries', 'reminder_time')) {
-                $table->string('reminder_time', 5)->default('10:00')->after('reminder_date');
-            }
-            if (!Schema::hasColumn('diaries', 'notify_email')) {
-                $table->boolean('notify_email')->default(false)->after('reminder_time');
-            }
-            if (!Schema::hasColumn('diaries', 'reminder_notified_at')) {
-                $table->timestamp('reminder_notified_at')->nullable()->after('notify_email');
-            }
-            if (!Schema::hasColumn('diaries', 'due_notified_at')) {
-                $table->timestamp('due_notified_at')->nullable()->after('reminder_notified_at');
-            }
-            if (!Schema::hasColumn('diaries', 'reminder_popup_acknowledged_at')) {
-                $table->timestamp('reminder_popup_acknowledged_at')->nullable()->after('due_notified_at');
-            }
-            if (!Schema::hasColumn('diaries', 'due_popup_acknowledged_at')) {
-                $table->timestamp('due_popup_acknowledged_at')->nullable()->after('reminder_popup_acknowledged_at');
-            }
-        });
+        try {
+            Schema::table('diaries', function (Blueprint $table) {
+                if (!Schema::hasColumn('diaries', 'remind_days_before')) {
+                    $table->unsignedSmallInteger('remind_days_before')->default(0)->after('needs_follow_up');
+                }
+                if (!Schema::hasColumn('diaries', 'reminder_date')) {
+                    $table->date('reminder_date')->nullable()->index()->after('remind_days_before');
+                }
+                if (!Schema::hasColumn('diaries', 'reminder_time')) {
+                    $table->string('reminder_time', 5)->default('10:00')->after('reminder_date');
+                }
+                if (!Schema::hasColumn('diaries', 'notify_email')) {
+                    $table->boolean('notify_email')->default(false)->after('reminder_time');
+                }
+                if (!Schema::hasColumn('diaries', 'reminder_notified_at')) {
+                    $table->timestamp('reminder_notified_at')->nullable()->after('notify_email');
+                }
+                if (!Schema::hasColumn('diaries', 'due_notified_at')) {
+                    $table->timestamp('due_notified_at')->nullable()->after('reminder_notified_at');
+                }
+                if (!Schema::hasColumn('diaries', 'reminder_popup_acknowledged_at')) {
+                    $table->timestamp('reminder_popup_acknowledged_at')->nullable()->after('due_notified_at');
+                }
+                if (!Schema::hasColumn('diaries', 'due_popup_acknowledged_at')) {
+                    $table->timestamp('due_popup_acknowledged_at')->nullable()->after('reminder_popup_acknowledged_at');
+                }
+            });
+        } catch (\Throwable $e) {
+            Log::warning('DiaryController::ensureFollowUpColumnsExist skipped: ' . $e->getMessage());
+        }
     }
 
     /**
@@ -136,7 +140,7 @@ class DiaryController extends Controller
     /**
      * Base query scoped by user role, shop access, and request filters.
      */
-    private function scopedDiaryQuery($user, Request $request = null)
+    private function scopedDiaryQuery($user, ?Request $request = null)
     {
         $query = Diary::with(['user', 'shop']);
 
@@ -160,7 +164,7 @@ class DiaryController extends Controller
                         $sq->where('type', 'personal')->where('user_id', $user->id);
                     });
                     if ($userShopId) {
-                        $sq->orWhere(function ($sq2) use ($userShopId) {
+                        $q->orWhere(function ($sq2) use ($userShopId) {
                             $sq2->where('type', 'shop')->where('shop_id', $userShopId);
                         });
                     }
@@ -434,9 +438,9 @@ class DiaryController extends Controller
         $recordsFiltered = (clone $query)->count();
 
         // Ordering
-        $orderColumnIndex = $request->input('order.0.column', 0);
-        $orderDir         = $request->input('order.0.dir', 'desc');
-        $columns          = ['id', 'type', 'event_name', 'event_date', 'due_date', 'cost', 'needs_follow_up', 'created_at'];
+        $orderColumnIndex = (int) $request->input('order.0.column', 0);
+        $orderDir         = strtolower((string) $request->input('order.0.dir', 'desc')) === 'asc' ? 'asc' : 'desc';
+        $columns          = ['id', 'type', 'event_name', 'event_description', 'event_date', 'due_date', 'cost', 'needs_follow_up', 'created_at'];
         $orderColumn      = $columns[$orderColumnIndex] ?? 'created_at';
         $query->orderBy($orderColumn, $orderDir);
 
@@ -518,9 +522,10 @@ class DiaryController extends Controller
                 : '<span class="text-muted" style="font-size:0.78rem;">—</span>';
 
             // Description
-            $desc = e($diary->event_description);
-            $descDisplay = strlen($diary->event_description) > 75
-                ? '<span title="' . $desc . '" data-bs-toggle="tooltip">' . e(substr($diary->event_description, 0, 75)) . '…</span>'
+            $rawDesc = (string) ($diary->event_description ?? '');
+            $desc = e($rawDesc);
+            $descDisplay = mb_strlen($rawDesc) > 75
+                ? '<span title="' . $desc . '" data-bs-toggle="tooltip">' . e(\Illuminate\Support\Str::limit($rawDesc, 75, '…')) . '</span>'
                 : '<span>' . $desc . '</span>';
 
             // Event title with creator info
@@ -552,7 +557,7 @@ class DiaryController extends Controller
                             data-notify-email="' . ($diary->notify_email ? '1' : '0') . '"
                             data-cost="' . ($diary->cost !== null ? 'TZS ' . number_format((float) $diary->cost, 0) : '—') . '"
                             data-needs-follow-up="' . ($diary->needs_follow_up ? '1' : '0') . '"
-                            data-created-at="' . $diary->created_at->format('d M Y, h:i A') . '"
+                            data-created-at="' . ($diary->created_at ? $diary->created_at->format('d M Y, h:i A') : '—') . '"
                             title="View Details">
                             <i class="bi bi-eye-fill"></i>
                         </button>';
