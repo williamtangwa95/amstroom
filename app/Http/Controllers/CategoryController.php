@@ -73,6 +73,11 @@ class CategoryController extends Controller
                 $q->where('is_admin_item', false);
             }]);
 
+            $categoriesQuery->withCount(['items as pos_component_items_count' => function ($q) {
+                $q->where('is_admin_item', false)
+                  ->where('is_pos_component', true);
+            }]);
+
             $categoriesQuery->withCount(['items as available_items_count' => function ($q) {
                 $q->where('is_admin_item', false)
                   ->where(function ($sq) {
@@ -105,6 +110,19 @@ class CategoryController extends Controller
                 . e($cat->available_items_count . ' available / ' . $cat->items_count . ' total') . '</span>';
             $createdHtml = '<span style="font-size:.75rem;color:var(--text-secondary);">' . ($cat->created_at ? $cat->created_at->format('M d, Y') : '—') . '</span>';
 
+            $enabledCompCount = (int) ($cat->pos_component_items_count ?? 0);
+            $totalItemsCount = (int) ($cat->items_count ?? 0);
+            $catPosChecked = ($cat->is_pos_component || ($totalItemsCount > 0 && $enabledCompCount === $totalItemsCount)) ? 'checked' : '';
+            $catPosBadge = $enabledCompCount > 0
+                ? '<span class="badge ms-1" style="background:rgba(63,185,80,.15);color:#3fb950;font-size:.68rem;">' . $enabledCompCount . '/' . $totalItemsCount . '</span>'
+                : '<span class="badge ms-1" style="background:rgba(148,163,184,.12);color:#94a3b8;font-size:.68rem;">0/' . $totalItemsCount . '</span>';
+            $posComponentHtml = '<div class="d-flex align-items-center justify-content-center gap-1">'
+                . '<div class="form-check form-switch mb-0 d-inline-flex align-items-center" title="Enable or disable all products in this category for POS Added Components across all shops">'
+                . '<input class="form-check-input toggle-category-pos-component" type="checkbox" role="switch" data-id="' . $cat->id . '" data-url="' . route('categories.toggle-pos-component', $cat) . '" style="cursor:pointer;width:32px;height:17px;" ' . $catPosChecked . '>'
+                . '</div>'
+                . $catPosBadge
+                . '</div>';
+
             $actions = '<div class="d-flex gap-1 justify-content-end">
                 <button type="button" class="btn btn-xs btn-outline-custom btn-view-category"
                     data-id="' . $cat->id . '"
@@ -112,6 +130,7 @@ class CategoryController extends Controller
                     data-description="' . e($cat->description ?? '') . '"
                     data-available="' . (int) $cat->available_items_count . '"
                     data-total="' . (int) $cat->items_count . '"
+                    data-is-pos-component="' . ($cat->is_pos_component ? '1' : '0') . '"
                     data-created="' . e($cat->created_at ? $cat->created_at->format('M d, Y') : '—') . '"
                     data-update-url="' . route('categories.update', $cat) . '"
                     title="View"><i class="bi bi-eye"></i></button>
@@ -119,6 +138,7 @@ class CategoryController extends Controller
                     data-id="' . $cat->id . '"
                     data-name="' . e($cat->category_name) . '"
                     data-description="' . e($cat->description ?? '') . '"
+                    data-is-pos-component="' . ($cat->is_pos_component ? '1' : '0') . '"
                     data-update-url="' . route('categories.update', $cat) . '"
                     title="Edit"><i class="bi bi-pencil"></i></button>
                 <form method="POST" action="' . route('categories.destroy', $cat) . '" id="del-cat-' . $cat->id . '" class="d-inline">
@@ -137,6 +157,7 @@ class CategoryController extends Controller
                 'category_name' => $nameHtml,
                 'description' => $descHtml,
                 'products' => $productsHtml,
+                'pos_component' => $posComponentHtml,
                 'created_at' => $createdHtml,
                 'actions' => $actions,
             ];
@@ -162,7 +183,12 @@ class CategoryController extends Controller
             'description'   => 'nullable|string|max:500',
         ]);
 
-        Category::create($request->only('category_name', 'description'));
+        $data = $request->only('category_name', 'description');
+        if ($request->has('is_pos_component')) {
+            $data['is_pos_component'] = $request->boolean('is_pos_component');
+        }
+
+        Category::create($data);
 
         return redirect()->route('categories.index')
             ->with('success', 'Category created successfully.');
@@ -180,10 +206,51 @@ class CategoryController extends Controller
             'description'   => 'nullable|string|max:500',
         ]);
 
-        $category->update($request->only('category_name', 'description'));
+        $data = $request->only('category_name', 'description');
+        $posComponentChanged = false;
+        if ($request->has('is_pos_component')) {
+            $newVal = $request->boolean('is_pos_component');
+            $posComponentChanged = ((bool) $category->is_pos_component) !== $newVal;
+            $data['is_pos_component'] = $newVal;
+        }
+
+        DB::transaction(function () use ($category, $data, $posComponentChanged) {
+            $category->update($data);
+            if ($posComponentChanged) {
+                $category->items()->update(['is_pos_component' => $data['is_pos_component']]);
+            }
+        });
 
         return redirect()->route('categories.index')
             ->with('success', 'Category updated successfully.');
+    }
+
+    public function togglePosComponent(Request $request, Category $category)
+    {
+        if ($category->is_admin_category) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized category.'], 403);
+        }
+
+        $request->validate([
+            'enabled' => 'required|boolean',
+        ]);
+
+        $enabled = $request->boolean('enabled');
+        $affectedItems = 0;
+
+        DB::transaction(function () use ($category, $enabled, &$affectedItems) {
+            $category->update(['is_pos_component' => $enabled]);
+            $affectedItems = $category->items()->update(['is_pos_component' => $enabled]);
+        });
+
+        return response()->json([
+            'success'        => true,
+            'enabled'        => $enabled,
+            'affected_items' => $affectedItems,
+            'message'        => $enabled
+                ? "Enabled {$affectedItems} product(s) in \"{$category->category_name}\" for POS Added Components across all shops."
+                : "Hidden {$affectedItems} product(s) in \"{$category->category_name}\" from POS Added Components across all shops.",
+        ]);
     }
 
     public function destroy(Category $category)

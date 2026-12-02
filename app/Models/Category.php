@@ -11,10 +11,11 @@ class Category extends Model
 {
     use HasFactory, LogsActivity;
 
-    protected $fillable = ['category_name', 'description', 'is_admin_category', 'shop_id'];
+    protected $fillable = ['category_name', 'description', 'is_admin_category', 'is_pos_component', 'shop_id'];
 
     protected $casts = [
         'is_admin_category' => 'boolean',
+        'is_pos_component' => 'boolean',
     ];
 
     public function items()

@@ -429,11 +429,44 @@ class SaleController extends Controller
         }
 
         $shopStocks = collect();
+        $availablePosComponents = collect();
 
         foreach ($items as $item) {
             $itemStocks = $activeStocks->get($item->id);
 
             if ($itemStocks && $itemStocks->isNotEmpty()) {
+                // Collect POS component candidates (enabled globally by Owner, available in this shop/main store stock)
+                if ($item->is_pos_component) {
+                    if ($isOwner) {
+                        $totalRem = (int) $itemStocks->sum('remaining_quantity');
+                        if ($totalRem > 0) {
+                            $availablePosComponents->push([
+                                'item_id'        => $item->id,
+                                'item_name'      => $item->item_name,
+                                'brand'          => $item->brand ?: '—',
+                                'category'       => $item->category?->category_name ?: 'General',
+                                'stock'          => $totalRem,
+                                'is_admin_stock' => false,
+                            ]);
+                        }
+                    } else {
+                        $byAdminType = $itemStocks->groupBy(fn ($s) => (int) (bool) ($s->is_admin_stock ?? false));
+                        foreach ($byAdminType as $isAdminFlag => $typeGroup) {
+                            $totalRem = (int) $typeGroup->sum('remaining_quantity');
+                            if ($totalRem > 0) {
+                                $availablePosComponents->push([
+                                    'item_id'        => $item->id,
+                                    'item_name'      => $item->item_name,
+                                    'brand'          => $item->brand ?: '—',
+                                    'category'       => $item->category?->category_name ?: 'General',
+                                    'stock'          => $totalRem,
+                                    'is_admin_stock' => (bool) $isAdminFlag,
+                                ]);
+                            }
+                        }
+                    }
+                }
+
                 // Group batches by identical selling_price, buying_price, is_admin_stock, and sellable/pending status
                 $subGroups = $itemStocks->groupBy(function ($stock) {
                     $sp = (string) floatval($stock->selling_price);
@@ -479,7 +512,9 @@ class SaleController extends Controller
             }
         }
 
-        return view('sales.create', compact('shopStocks'));
+        $availablePosComponents = $availablePosComponents->sortBy('item_name')->values();
+
+        return view('sales.create', compact('shopStocks', 'availablePosComponents'));
     }
 
     public function store(Request $request)
@@ -765,6 +800,17 @@ class SaleController extends Controller
                         foreach ($cartItem['components'] as $componentData) {
                             $childItem = Item::findOrFail($componentData['item_id']);
                             $childQty = intval($componentData['quantity']);
+
+                            if (!$childItem->is_pos_component) {
+                                $isStaticRecipeComponent = $parentSaleItem->item_id
+                                    ? \App\Models\ItemComponent::where('parent_item_id', $parentSaleItem->item_id)
+                                        ->where('component_item_id', $childItem->id)
+                                        ->exists()
+                                    : false;
+                                if (!$isStaticRecipeComponent) {
+                                    throw new \Exception("\"{$childItem->item_name}\" is not enabled to be added as a POS component.");
+                                }
+                            }
 
                             // Calculate prices for the component (selling price is 0 since it is included)
                             $ownerCostPrice = 0.0;
@@ -1174,21 +1220,28 @@ class SaleController extends Controller
                 ->where('shop_id', $sale->shop_id)
                 ->where('remaining_quantity', '>', 0)
                 ->where('is_admin_stock', (bool) $saleItem->is_admin_stock)
-                ->get();
+                ->whereHas('item', fn ($q) => $q->where('is_pos_component', true))
+                ->get()
+                ->groupBy('item_id')
+                ->map(function ($batches) {
+                    $first = $batches->first();
+                    return [
+                        'id'             => $first->item_id,
+                        'item_name'      => $first->item?->item_name ?? 'Unknown',
+                        'brand'          => $first->item?->brand ?: '—',
+                        'category'       => $first->item?->category?->category_name ?: 'General',
+                        'stock'          => (int) $batches->sum('remaining_quantity'),
+                        'is_admin_stock' => (bool) $first->is_admin_stock,
+                    ];
+                })
+                ->sortBy('item_name')
+                ->values();
 
-            $items = $stocks->map(function ($st) {
-                return [
-                    'id'             => $st->item_id,
-                    'item_name'      => $st->item?->item_name ?? 'Unknown',
-                    'brand'          => $st->item?->brand ?: '—',
-                    'category'       => $st->item?->category?->category_name ?: 'General',
-                    'stock'          => (int) $st->remaining_quantity,
-                    'is_admin_stock' => (bool) $st->is_admin_stock,
-                ];
-            })->sortBy('item_name')->values();
+            $items = $stocks;
         } else {
             $stocks = MainStock::with('item.category')
                 ->where('remaining_quantity', '>', 0)
+                ->whereHas('item', fn ($q) => $q->where('is_pos_component', true))
                 ->get()
                 ->groupBy('item_id')
                 ->map(function ($batches) {
@@ -1243,6 +1296,14 @@ class SaleController extends Controller
 
         $componentItem = Item::findOrFail($request->component_item_id);
         $qty = (int) $request->quantity;
+
+        if (!$componentItem->is_pos_component) {
+            $notAllowedMsg = "\"{$componentItem->item_name}\" is not enabled to be added as a POS component.";
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'message' => $notAllowedMsg], 422);
+            }
+            return back()->with('error', $notAllowedMsg);
+        }
 
         // Check stock availability if sale is completed
         if ($sale->status === 'completed') {

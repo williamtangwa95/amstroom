@@ -28,6 +28,7 @@
                     <th data-priority="1" class="all primary-col">Category Name</th>
                     <th data-priority="3" class="min-tablet-l">Description</th>
                     <th data-priority="2" class="min-tablet-l">Products</th>
+                    <th data-priority="2" class="min-tablet-l text-center no-sort">POS Component</th>
                     <th data-priority="4" class="min-tablet-l">Created</th>
                     <th data-priority="3" class="min-tablet-l no-sort text-end" style="min-width: 90px;">Actions</th>
                 </tr>
@@ -75,6 +76,18 @@
                         <div class="col-12">
                             <label class="form-label small fw-600" style="color:var(--text-secondary);">Description</label>
                             <textarea name="description" id="catInputDescription" class="form-control" rows="3" placeholder="Brief description of this category...">{{ $catModalErr ? old('description') : '' }}</textarea>
+                        </div>
+                        <div class="col-12">
+                            <div class="p-2.5 rounded d-flex align-items-center justify-content-between gap-3" style="background:rgba(63,185,80,.06); border:1px solid rgba(63,185,80,.22);">
+                                <div>
+                                    <div class="fw-600 small" style="color:var(--text-primary);"><i class="bi bi-puzzle me-1 text-success"></i>Visible on POS Added Components</div>
+                                    <div class="text-muted" style="font-size:.73rem;">Apply POS "Add Component" visibility to all products in this category across all shops.</div>
+                                </div>
+                                <div class="form-check form-switch mb-0 flex-shrink-0">
+                                    <input type="hidden" name="is_pos_component" value="0">
+                                    <input class="form-check-input" type="checkbox" role="switch" name="is_pos_component" id="catInputIsPosComponent" value="1" {{ $catModalErr && old('is_pos_component') ? 'checked' : '' }} style="cursor:pointer;width:38px;height:20px;">
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -158,7 +171,7 @@
 @push('scripts')
 <script>
 $(function() {
-    $('#catTable').DataTable({
+    const catTable = $('#catTable').DataTable({
         processing: true,
         serverSide: true,
         ajax: '{{ route("categories.data") }}',
@@ -167,10 +180,51 @@ $(function() {
             { data: 'category_name', name: 'category_name' },
             { data: 'description', name: 'description' },
             { data: 'products', name: 'products', orderable: false, searchable: false },
+            { data: 'pos_component', name: 'pos_component', orderable: false, searchable: false, className: 'text-center' },
             { data: 'created_at', name: 'created_at', orderable: false, searchable: false },
             { data: 'actions', name: 'actions', orderable: false, searchable: false }
         ],
         order: [[1, 'asc']]
+    });
+
+    $('#catTable').on('change', '.toggle-category-pos-component', function() {
+        const cb = $(this);
+        const url = cb.data('url');
+        const isChecked = cb.is(':checked');
+
+        cb.prop('disabled', true);
+        $.ajax({
+            url: url,
+            type: 'PATCH',
+            data: {
+                _token: '{{ csrf_token() }}',
+                enabled: isChecked ? 1 : 0
+            },
+            success: function(res) {
+                cb.prop('disabled', false);
+                catTable.ajax.reload(null, false);
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: res.message || 'Category updated!',
+                    showConfirmButton: false,
+                    timer: 2400,
+                    background: '#161b22',
+                    color: '#e6edf3'
+                });
+            },
+            error: function(xhr) {
+                cb.prop('disabled', false).prop('checked', !isChecked);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: xhr.responseJSON?.message || 'Failed to update category POS component visibility.',
+                    background: '#161b22',
+                    color: '#e6edf3'
+                });
+            }
+        });
     });
 
     let lastViewedCategory = null;
@@ -184,6 +238,7 @@ $(function() {
         $('#addCategoryForm').attr('action', data.updateUrl);
         $('#catInputName').val(data.name || '');
         $('#catInputDescription').val(data.description || '');
+        $('#catInputIsPosComponent').prop('checked', Boolean(Number(data.isPosComponent)));
         bootstrap.Modal.getOrCreateInstance(document.getElementById('addCategoryModal')).show();
     }
 
@@ -198,6 +253,7 @@ $(function() {
         $('#addCategoryForm').attr('action', '{{ route("categories.store") }}');
         $('#catInputName').val('');
         $('#catInputDescription').val('');
+        $('#catInputIsPosComponent').prop('checked', false);
     });
 
     $(document).on('click', '.btn-edit-category', function() {
@@ -206,6 +262,7 @@ $(function() {
             id: btn.data('id'),
             name: btn.data('name'),
             description: btn.data('description'),
+            isPosComponent: btn.data('is-pos-component'),
             updateUrl: btn.data('update-url')
         });
     });
@@ -218,6 +275,7 @@ $(function() {
             description: btn.data('description') || '',
             available: btn.data('available') || 0,
             total: btn.data('total') || 0,
+            isPosComponent: btn.data('is-pos-component'),
             created: btn.data('created') || '—',
             updateUrl: btn.data('update-url')
         };

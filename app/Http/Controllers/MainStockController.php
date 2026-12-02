@@ -162,23 +162,23 @@ class MainStockController extends Controller
             }
 
             $categoryName = e($item?->category?->category_name ?? 'Uncategorized');
-            $categoryHtml = '<span style="background:rgba(188,140,255,.12);color:#bc8cff;padding:.2rem .5rem;border-radius:6px;font-size:.73rem;">' . $categoryName . '</span>';
+            $categoryHtml = '<span style="display:inline-block;background:rgba(188,140,255,.12);color:#bc8cff;padding:.2rem .5rem;border-radius:6px;font-size:.72rem;font-weight:600;line-height:1.25;">' . $categoryName . '</span>';
 
-            $buyPriceHtml = '<span style="font-size:.82rem;">TZS ' . number_format($stock->buying_price, 0) . '</span>';
-            $sellPriceHtml = '<span style="font-size:.82rem;">TZS ' . number_format($stock->selling_price, 0) . '</span>';
+            $buyPriceHtml = '<span class="text-nowrap" style="font-size:.78rem;">TZS ' . number_format($stock->buying_price, 0) . '</span>';
+            $sellPriceHtml = '<span class="text-nowrap" style="font-size:.78rem;">TZS ' . number_format($stock->selling_price, 0) . '</span>';
             $unitSymbol = $stock->unit_symbol;
-            $stockedQtyHtml = '<span style="font-size:.82rem;">' . $stock->stocked_quantity . ' <small style="color:var(--text-secondary);font-size:0.72rem;">' . e($unitSymbol) . '</small></span>';
+            $stockedQtyHtml = '<span class="text-nowrap" style="font-size:.8rem;">' . $stock->stocked_quantity . ' <small style="color:var(--text-secondary);font-size:0.7rem;">' . e($unitSymbol) . '</small></span>';
 
             $remColor = $stock->remaining_quantity > 0 ? '#3fb950' : '#e94560';
-            $remainingQtyHtml = '<strong style="color:' . $remColor . ';">' . $stock->remaining_quantity . '</strong> <small style="color:var(--text-secondary);font-size:0.72rem;">' . e($unitSymbol) . '</small>';
+            $remainingQtyHtml = '<span class="text-nowrap"><strong style="color:' . $remColor . ';">' . $stock->remaining_quantity . '</strong> <small style="color:var(--text-secondary);font-size:0.7rem;">' . e($unitSymbol) . '</small></span>';
 
-            $dateHtml = '<span style="font-size:.75rem;color:var(--text-secondary);">' . ($stock->date_received ? $stock->date_received->format('M d, Y') : 'N/A') . '</span>';
+            $dateHtml = '<span class="text-nowrap" style="font-size:.75rem;color:var(--text-secondary);">' . ($stock->date_received ? $stock->date_received->format('M d, Y') : 'N/A') . '</span>';
 
             $showRoute = route('main-stock.show', $stock->id);
             $editRoute = route('main-stock.edit', $stock->id);
             $destroyRoute = route('main-stock.destroy', $stock->id);
 
-            $actionsHtml = '<div class="d-flex align-items-center gap-2">
+            $actionsHtml = '<div class="ms-row-actions">
                 <a href="' . $showRoute . '" class="btn btn-xs btn-outline-custom" title="View details"><i class="bi bi-eye"></i></a>
                 <a href="' . $editRoute . '" class="btn btn-xs btn-outline-custom" title="Edit batch"><i class="bi bi-pencil"></i></a>';
 
@@ -200,7 +200,7 @@ class MainStockController extends Controller
 
             if ($stock->stocked_quantity == $stock->remaining_quantity) {
                 $actionsHtml .= '
-                <form action="' . $destroyRoute . '" method="POST" class="d-inline delete-stock-form">
+                <form action="' . $destroyRoute . '" method="POST" class="d-inline delete-stock-form m-0">
                     ' . csrf_field() . '
                     ' . method_field('DELETE') . '
                     <button type="button" class="btn btn-xs btn-outline-danger confirm-delete-btn" title="Delete stock batch">
@@ -211,8 +211,8 @@ class MainStockController extends Controller
 
             $checked = $stock->allow_components ? 'checked' : '';
             $actionsHtml .= '
-                <div class="form-check form-switch ms-1 mb-0 d-flex align-items-center">
-                    <input class="form-check-input toggle-components-btn" type="checkbox" data-id="' . $stock->id . '" style="cursor:pointer; width: 30px; height: 16px;" ' . $checked . ' title="Toggle custom components capability">
+                <div class="form-check form-switch ms-comp-switch" title="Toggle custom components capability">
+                    <input class="form-check-input toggle-components-btn" type="checkbox" data-id="' . $stock->id . '" ' . $checked . '>
                 </div>
             </div>';
 

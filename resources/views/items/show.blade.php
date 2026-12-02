@@ -32,6 +32,16 @@
                     <tr><th style="color:var(--text-secondary);">Brand</th><td>{{ $item->brand ?: '—' }}</td></tr>
                     <tr><th style="color:var(--text-secondary);">Model</th><td>{{ $item->model ?: '—' }}</td></tr>
                     <tr><th style="color:var(--text-secondary);">Warranty</th><td>{{ $item->warranty_period ?: '—' }}</td></tr>
+                    <tr>
+                        <th style="color:var(--text-secondary);">POS Component</th>
+                        <td>
+                            @if($item->is_pos_component)
+                                <span class="badge" style="background:rgba(63,185,80,.15);color:#3fb950;">Visible on POS</span>
+                            @else
+                                <span class="badge" style="background:rgba(148,163,184,.15);color:#94a3b8;">Hidden</span>
+                            @endif
+                        </td>
+                    </tr>
                     <tr><th style="color:var(--text-secondary);">Specs</th><td style="white-space:pre-wrap;">{{ $item->specification ?: '—' }}</td></tr>
                 </table>
                 <div class="d-flex gap-2 mt-3">

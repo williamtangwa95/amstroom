@@ -65,6 +65,18 @@
                             <small class="text-muted">Allowed formats: JPG, JPEG, PNG, GIF, WebP. Maximum file size: {{ \App\Models\Setting::get('max_upload_size_mb', 5) }}MB.</small>
 
                         </div>
+                        <div class="col-12">
+                            <div class="p-3 rounded d-flex align-items-center justify-content-between gap-3" style="background:rgba(63,185,80,.06); border:1px solid rgba(63,185,80,.22);">
+                                <div>
+                                    <div class="fw-600 small">Visible on POS Added Components</div>
+                                    <div class="text-muted" style="font-size:.75rem;">Allow this product to appear in the POS "Add Component" dropdown across all shops (when in stock, including admin stock).</div>
+                                </div>
+                                <div class="form-check form-switch mb-0 flex-shrink-0">
+                                    <input type="hidden" name="is_pos_component" value="0">
+                                    <input class="form-check-input" type="checkbox" role="switch" name="is_pos_component" value="1" {{ old('is_pos_component', $item->is_pos_component) ? 'checked' : '' }} style="cursor:pointer;width:38px;height:20px;">
+                                </div>
+                            </div>
+                        </div>
                     </div>
                     <div class="d-flex gap-2 mt-4">
                         <button type="submit" class="btn btn-accent"><i class="bi bi-check-circle me-1"></i>Update Product</button>

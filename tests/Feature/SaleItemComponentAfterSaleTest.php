@@ -35,8 +35,9 @@ test('seller can add component to an existing sale item after sale conducted', f
     ]);
 
     $cableItem = Item::create([
-        'item_name'   => 'Power Cable',
-        'category_id' => $category->id,
+        'item_name'        => 'Power Cable',
+        'category_id'      => $category->id,
+        'is_pos_component' => true,
     ]);
 
     // Parent stock has allow_components enabled
@@ -167,8 +168,9 @@ test('adding component rejects if insufficient stock available', function () {
     ]);
 
     $mouseItem = Item::create([
-        'item_name'   => 'Wireless Mouse',
-        'category_id' => $category->id,
+        'item_name'        => 'Wireless Mouse',
+        'category_id'      => $category->id,
+        'is_pos_component' => true,
     ]);
 
     ShopStock::create([
@@ -247,8 +249,9 @@ test('owner can add component to main store direct sale', function () {
     ]);
 
     $switch = Item::create([
-        'item_name'   => 'Network Switch 24-Port',
-        'category_id' => $category->id,
+        'item_name'        => 'Network Switch 24-Port',
+        'category_id'      => $category->id,
+        'is_pos_component' => true,
     ]);
 
     MainStock::create([
@@ -330,7 +333,7 @@ test('seller from another shop cannot modify components of a sale', function () 
 
     $category = Category::create(['category_name' => 'Tech']);
     $item = Item::create(['item_name' => 'Bundle', 'category_id' => $category->id]);
-    $comp = Item::create(['item_name' => 'Part', 'category_id' => $category->id]);
+    $comp = Item::create(['item_name' => 'Part', 'category_id' => $category->id, 'is_pos_component' => true]);
 
     $sale = Sale::create([
         'shop_id'        => $shop1->id,
@@ -374,7 +377,7 @@ test('component deduction properly deducts from active batch when older depleted
 
     $category = Category::create(['category_name' => 'Accessories']);
     $parentItem = Item::create(['item_name' => 'Monitor Set', 'category_id' => $category->id]);
-    $powerCable = Item::create(['item_name' => 'Power Cable Batch', 'category_id' => $category->id]);
+    $powerCable = Item::create(['item_name' => 'Power Cable Batch', 'category_id' => $category->id, 'is_pos_component' => true]);
 
     ShopStock::create([
         'shop_id'            => $shop->id,
@@ -485,8 +488,9 @@ test('adding component to existing sale notifies owner and tells admin owner was
     ]);
 
     $ram = Item::create([
-        'item_name'   => '16GB DDR4 RAM',
-        'category_id' => $category->id,
+        'item_name'        => '16GB DDR4 RAM',
+        'category_id'      => $category->id,
+        'is_pos_component' => true,
     ]);
 
     ShopStock::create([

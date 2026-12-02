@@ -5,6 +5,138 @@
 <li class="breadcrumb-item active">Products</li>
 @endsection
 @section('content')
+<style>
+    .items-table-card {
+        overflow: hidden;
+    }
+    .items-table-card #itemsTable_wrapper > .row:first-child,
+    .items-table-card #itemsTable_wrapper > .row:last-child {
+        padding-left: 0.25rem;
+        padding-right: 0.25rem;
+    }
+    .items-table-card #itemsTable_wrapper .dataTables_length,
+    .items-table-card #itemsTable_wrapper .dataTables_filter,
+    .items-table-card #itemsTable_wrapper .dataTables_info,
+    .items-table-card #itemsTable_wrapper .dataTables_paginate {
+        padding-left: 0.25rem;
+        padding-right: 0.25rem;
+    }
+    #itemsTable {
+        width: 100% !important;
+        max-width: 100% !important;
+        font-size: 0.8rem;
+    }
+    #itemsTable > :not(caption) > * > * {
+        padding: 0.58rem 0.45rem;
+        vertical-align: middle;
+    }
+    #itemsTable thead th {
+        font-size: 0.68rem !important;
+        letter-spacing: 0.03em !important;
+        line-height: 1.2 !important;
+        white-space: normal !important;
+        vertical-align: middle !important;
+    }
+    #itemsTable thead th.sorting,
+    #itemsTable thead th.sorting_asc,
+    #itemsTable thead th.sorting_desc {
+        padding-right: 1.25rem !important;
+    }
+    #itemsTable th.check-col,
+    #itemsTable td.check-col {
+        width: 30px;
+        padding-left: 0.35rem;
+        padding-right: 0.35rem;
+    }
+    #itemsTable th.iter-col,
+    #itemsTable td.iter-col {
+        width: 36px;
+        white-space: nowrap;
+    }
+    #itemsTable.dtr-inline.collapsed th.iter-col,
+    #itemsTable.dtr-inline.collapsed td.iter-col {
+        width: 56px;
+    }
+    #itemsTable th.primary-col,
+    #itemsTable td.primary-col {
+        min-width: 165px;
+        white-space: normal;
+    }
+    #itemsTable th.cat-col,
+    #itemsTable td.cat-col {
+        max-width: 115px;
+        white-space: normal;
+    }
+    #itemsTable th.unit-col,
+    #itemsTable td.unit-col,
+    #itemsTable th.warranty-col,
+    #itemsTable td.warranty-col,
+    #itemsTable th.stock-col,
+    #itemsTable td.stock-col,
+    #itemsTable th.pos-col,
+    #itemsTable td.pos-col {
+        white-space: nowrap;
+    }
+    #itemsTable th.brand-col,
+    #itemsTable td.brand-col {
+        max-width: 130px;
+        font-size: 0.78rem;
+        line-height: 1.25;
+        white-space: normal;
+        word-break: break-word;
+    }
+    #itemsTable th.actions-col,
+    #itemsTable td.actions-col {
+        white-space: nowrap !important;
+        text-align: right;
+    }
+    #itemsTable .items-row-actions {
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.25rem;
+        flex-wrap: nowrap;
+    }
+    #itemsTable tr.child .dtr-data .items-row-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        gap: 0.35rem;
+    }
+    #itemsTable .items-pos-switch {
+        display: inline-flex;
+        align-items: center;
+        margin: 0;
+        padding-left: 2.1em;
+        min-height: auto;
+    }
+    #itemsTable .items-pos-switch .form-check-input {
+        cursor: pointer;
+        width: 28px;
+        height: 15px;
+        margin-top: 0;
+        margin-left: -2.1em;
+    }
+    #itemsTable .btn,
+    #itemsTable .btn-xs {
+        padding: 3px 6px !important;
+        font-size: 0.74rem !important;
+        line-height: 1.25 !important;
+        min-height: auto !important;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+    #itemsTable .btn .bi {
+        font-size: 0.76rem !important;
+    }
+    @media (max-width: 767.98px) {
+        #itemsTable th.primary-col,
+        #itemsTable td.primary-col {
+            min-width: 0 !important;
+        }
+    }
+</style>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div>
         <h5 class="mb-0 fw-700">All Products</h5>
@@ -14,6 +146,9 @@
         <button type="button" class="btn btn-outline-info d-none" id="btnOpenBulkAssignTop" data-bs-toggle="modal" data-bs-target="#bulkAssignUnitModal">
             <i class="bi bi-rulers me-1"></i> Assign Unit (<span class="selected-count-badge">0</span>)
         </button>
+        <button type="button" class="btn btn-outline-custom" data-bs-toggle="modal" data-bs-target="#categoryPosComponentsModal" id="btnOpenCategoryPosModal" title="Enable or disable POS Added Components visibility by category">
+            <i class="bi bi-sliders me-1"></i> POS Components by Category
+        </button>
         <button type="button" class="btn btn-outline-custom" data-bs-toggle="modal" data-bs-target="#uploadProductsModal">
             <i class="bi bi-file-earmark-excel me-1"></i> Upload Products
         </button>
@@ -22,8 +157,34 @@
         </button>
     </div>
 </div>
-<div class="card shadow-sm border-0">
-    <div class="card-body p-3 p-md-4">
+<div class="card shadow-sm border-0 items-table-card">
+    <div class="card-body p-2 p-md-3">
+        <!-- Filters Toolbar -->
+        <div class="row g-2 align-items-end mb-3">
+            <div class="col-12 col-sm-5 col-md-4">
+                <label for="filterItemCategory" class="form-label small fw-600 mb-1" style="color:var(--text-secondary);">Filter by Category</label>
+                <select id="filterItemCategory" class="form-select form-select-sm">
+                    <option value="">All Categories</option>
+                    @foreach($categories as $cat)
+                    <option value="{{ $cat->id }}">{{ $cat->category_name }} ({{ $cat->pos_component_items_count ?? 0 }}/{{ $cat->total_items_count ?? 0 }} POS)</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-12 col-sm-5 col-md-4">
+                <label for="filterPosComponent" class="form-label small fw-600 mb-1" style="color:var(--text-secondary);">POS Added Components</label>
+                <select id="filterPosComponent" class="form-select form-select-sm">
+                    <option value="">All Products</option>
+                    <option value="1">Visible on POS Components</option>
+                    <option value="0">Hidden from POS Components</option>
+                </select>
+            </div>
+            <div class="col-12 col-sm-2 col-md-4 d-flex justify-content-sm-end">
+                <button type="button" id="btnResetItemFilters" class="btn btn-sm btn-outline-custom d-none">
+                    <i class="bi bi-x-circle me-1"></i> Reset Filters
+                </button>
+            </div>
+        </div>
+
         <!-- Bulk Action Toolbar -->
         <div id="bulkActionBar" class="alert py-2 px-3 mb-3 d-none align-items-center justify-content-between flex-wrap gap-2" style="background: rgba(88, 166, 255, 0.1); border: 1px solid rgba(88, 166, 255, 0.25); color: var(--text-primary); border-radius: 8px;">
             <div class="d-flex align-items-center gap-2">
@@ -31,7 +192,13 @@
                 <span><strong id="selectedCountText">0</strong> product(s) selected</span>
                 <button type="button" class="btn btn-xs btn-link text-decoration-none text-muted p-0 ms-2" id="btnClearSelection" style="font-size:0.75rem;">Clear selection</button>
             </div>
-            <div class="d-flex align-items-center gap-2">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <button type="button" class="btn btn-sm btn-success" id="btnBulkEnablePosComponent">
+                    <i class="bi bi-eye me-1"></i> Show on POS Components
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-warning" id="btnBulkDisablePosComponent">
+                    <i class="bi bi-eye-slash me-1"></i> Hide from POS Components
+                </button>
                 <button type="button" class="btn btn-sm btn-accent" data-bs-toggle="modal" data-bs-target="#bulkAssignUnitModal">
                     <i class="bi bi-rulers me-1"></i> Assign Unit to Selected
                 </button>
@@ -41,22 +208,79 @@
         <table class="table table-hover align-middle w-100 dt-mobile-table dt-has-checkbox" id="itemsTable">
             <thead>
                 <tr>
-                    <th data-priority="1000" style="width: 38px;" class="min-tablet-l text-center no-sort">
+                    <th data-priority="1000" class="min-tablet-l text-center no-sort check-col">
                         <input type="checkbox" class="form-check-input" id="selectAllItems" title="Select all on this page">
                     </th>
-                    <th data-priority="1" class="all iter-col text-center" style="width: 45px;">#</th>
+                    <th data-priority="1" class="all iter-col text-center">#</th>
                     <th data-priority="1" class="all primary-col">Product</th>
-                    <th data-priority="2" class="min-tablet-l">Category</th>
-                    <th data-priority="3" class="min-tablet-l">Unit</th>
-                    <th data-priority="3" class="min-tablet-l">Brand / Model</th>
-                    <th data-priority="4" class="min-tablet-l">Warranty</th>
-                    <th data-priority="2" class="min-tablet-l">Main Stock</th>
-                    <th data-priority="2" class="min-tablet-l">Shop Stock</th>
-                    <th data-priority="3" class="min-tablet-l no-sort text-end" style="min-width: 100px;">Actions</th>
+                    <th data-priority="6" class="min-tablet-l cat-col">Category</th>
+                    <th data-priority="9" class="min-tablet-l unit-col text-center">Unit</th>
+                    <th data-priority="8" class="min-tablet-l brand-col">Brand / Model</th>
+                    <th data-priority="10" class="min-tablet-l warranty-col">Warranty</th>
+                    <th data-priority="4" class="min-tablet-l stock-col text-center">Main Stock</th>
+                    <th data-priority="5" class="min-tablet-l stock-col text-center">Shop Stock</th>
+                    <th data-priority="3" class="min-tablet-l pos-col text-center no-sort">POS Component</th>
+                    <th data-priority="2" class="min-tablet-l no-sort text-end actions-col">Actions</th>
                 </tr>
             </thead>
             <tbody></tbody>
         </table>
+    </div>
+</div>
+
+<!-- POS Components by Category Modal -->
+<div class="modal fade" id="categoryPosComponentsModal" tabindex="-1" aria-labelledby="categoryPosComponentsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-content" style="background:var(--card-bg); border:1px solid var(--card-border); color:var(--text-primary);">
+            <div class="modal-header" style="border-bottom:1px solid var(--card-border);">
+                <h5 class="modal-title fw-700" id="categoryPosComponentsModalLabel">
+                    <i class="bi bi-sliders text-accent me-2"></i>POS Added Components by Category
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="p-3 mb-3 rounded" style="background:rgba(63,185,80,0.08); border:1px solid rgba(63,185,80,0.22); font-size:.82rem;">
+                    <i class="bi bi-info-circle-fill text-success me-1"></i>
+                    Choose which categories should appear in the <strong>POS "Add Component"</strong> dropdown. Changes automatically apply across <strong>all shops</strong> whenever the item exists in stock (including Admin Stock).
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                    <div class="position-relative flex-grow-1" style="max-width: 280px;">
+                        <input type="text" id="catPosSearchInput" class="form-control form-control-sm ps-4" placeholder="Search category...">
+                        <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-2 text-muted" style="font-size:.78rem;"></i>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" class="btn btn-xs btn-success px-2.5 py-1 d-none" id="btnEnableSelectedCategories">
+                            <i class="bi bi-eye me-1"></i> Enable Selected (<span class="cat-selected-count">0</span>)
+                        </button>
+                        <button type="button" class="btn btn-xs btn-outline-warning px-2.5 py-1 d-none" id="btnDisableSelectedCategories">
+                            <i class="bi bi-eye-slash me-1"></i> Disable Selected (<span class="cat-selected-count">0</span>)
+                        </button>
+                    </div>
+                </div>
+
+                <div class="table-responsive border rounded" style="max-height: 380px;">
+                    <table class="table table-sm table-hover align-middle mb-0" style="font-size:.83rem;">
+                        <thead class="table-light sticky-top">
+                            <tr>
+                                <th style="width: 36px;" class="text-center">
+                                    <input type="checkbox" class="form-check-input" id="selectAllCategoriesPos" title="Select all categories">
+                                </th>
+                                <th>Category</th>
+                                <th class="text-center" style="width: 140px;">Visible / Total</th>
+                                <th class="text-center" style="width: 130px;">POS Component</th>
+                            </tr>
+                        </thead>
+                        <tbody id="categoryPosComponentsList">
+                            <tr><td colspan="4" class="text-center py-4 text-muted"><div class="spinner-border spinner-border-sm me-2"></div>Loading categories...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer" style="border-top:1px solid var(--card-border);">
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -147,7 +371,7 @@
                             <select name="category_id" id="itemInputCategory" class="form-select" required>
                                 <option value="">Select category...</option>
                                 @foreach($categories as $cat)
-                                <option value="{{ $cat->id }}" {{ $itemModalErr && old('category_id') == $cat->id ? 'selected' : '' }}>{{ $cat->category_name }}</option>
+                                <option value="{{ $cat->id }}" data-is-pos-component="{{ $cat->is_pos_component ? '1' : '0' }}" {{ $itemModalErr && old('category_id') == $cat->id ? 'selected' : '' }}>{{ $cat->category_name }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -185,6 +409,18 @@
                             </div>
                             <input type="file" name="image" id="itemInputImage" class="form-control" accept="image/png,image/jpeg,image/webp,image/gif">
                             <small class="text-muted" style="font-size:.72rem;">Allowed formats: JPG, JPEG, PNG, GIF, WebP.</small>
+                        </div>
+                        <div class="col-12">
+                            <div class="p-2.5 rounded d-flex align-items-center justify-content-between gap-3" style="background:rgba(63,185,80,.06); border:1px solid rgba(63,185,80,.22);">
+                                <div>
+                                    <div class="fw-600 small" style="color:var(--text-primary);"><i class="bi bi-puzzle me-1 text-success"></i>Visible on POS Added Components</div>
+                                    <div class="text-muted" style="font-size:.73rem;">Allow this product to appear in the POS "Add Component" dropdown across all shops (when in stock, including admin stock).</div>
+                                </div>
+                                <div class="form-check form-switch mb-0 flex-shrink-0">
+                                    <input type="hidden" name="is_pos_component" value="0">
+                                    <input class="form-check-input" type="checkbox" role="switch" name="is_pos_component" id="itemInputIsPosComponent" value="1" {{ $itemModalErr && old('is_pos_component') ? 'checked' : '' }} style="cursor:pointer;width:38px;height:20px;">
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -294,18 +530,26 @@ $(function() {
     const table = $('#itemsTable').DataTable({
         processing: true,
         serverSide: true,
-        ajax: '{{ route("items.data") }}',
+        autoWidth: false,
+        ajax: {
+            url: '{{ route("items.data") }}',
+            data: function(d) {
+                d.category_id = $('#filterItemCategory').val();
+                d.pos_component = $('#filterPosComponent').val();
+            }
+        },
         columns: [
-            { data: 'checkbox', name: 'checkbox', orderable: false, searchable: false, responsivePriority: 1000, className: 'min-tablet-l text-center' },
+            { data: 'checkbox', name: 'checkbox', orderable: false, searchable: false, responsivePriority: 1000, className: 'min-tablet-l text-center check-col' },
             { data: 'no', name: 'no', orderable: false, searchable: false, responsivePriority: 1, className: 'all iter-col text-center' },
             { data: 'product', name: 'product', responsivePriority: 1, className: 'all primary-col' },
-            { data: 'category', name: 'category', responsivePriority: 2, className: 'min-tablet-l' },
-            { data: 'unit', name: 'unit', orderable: false, searchable: false, responsivePriority: 3, className: 'min-tablet-l' },
-            { data: 'brand_model', name: 'brand_model', responsivePriority: 3, className: 'min-tablet-l' },
-            { data: 'warranty', name: 'warranty', responsivePriority: 4, className: 'min-tablet-l' },
-            { data: 'main_stock', name: 'main_stock', orderable: false, searchable: false, responsivePriority: 2, className: 'min-tablet-l' },
-            { data: 'shop_stock', name: 'shop_stock', orderable: false, searchable: false, responsivePriority: 2, className: 'min-tablet-l' },
-            { data: 'actions', name: 'actions', orderable: false, searchable: false, responsivePriority: 3, className: 'min-tablet-l text-end' }
+            { data: 'category', name: 'category', responsivePriority: 6, className: 'min-tablet-l cat-col' },
+            { data: 'unit', name: 'unit', orderable: false, searchable: false, responsivePriority: 9, className: 'min-tablet-l unit-col text-center' },
+            { data: 'brand_model', name: 'brand_model', responsivePriority: 8, className: 'min-tablet-l brand-col' },
+            { data: 'warranty', name: 'warranty', responsivePriority: 10, className: 'min-tablet-l warranty-col' },
+            { data: 'main_stock', name: 'main_stock', orderable: false, searchable: false, responsivePriority: 4, className: 'min-tablet-l stock-col text-center' },
+            { data: 'shop_stock', name: 'shop_stock', orderable: false, searchable: false, responsivePriority: 5, className: 'min-tablet-l stock-col text-center' },
+            { data: 'pos_component', name: 'pos_component', orderable: false, searchable: false, responsivePriority: 3, className: 'min-tablet-l pos-col text-center' },
+            { data: 'actions', name: 'actions', orderable: false, searchable: false, responsivePriority: 2, className: 'min-tablet-l actions-col text-end' }
         ],
         order: [[2, 'asc']],
         drawCallback: function() {
@@ -317,6 +561,302 @@ $(function() {
             });
             updateSelectionUI();
         }
+    });
+
+    function syncFilterResetBtn() {
+        const hasFilter = Boolean($('#filterItemCategory').val() || $('#filterPosComponent').val());
+        $('#btnResetItemFilters').toggleClass('d-none', !hasFilter);
+    }
+
+    $('#filterItemCategory, #filterPosComponent').on('change', function() {
+        syncFilterResetBtn();
+        table.ajax.reload();
+    });
+
+    $('#btnResetItemFilters').on('click', function() {
+        $('#filterItemCategory').val('');
+        $('#filterPosComponent').val('');
+        syncFilterResetBtn();
+        table.ajax.reload();
+    });
+
+    // Individual item POS Component toggle
+    $('#itemsTable').on('change', '.toggle-pos-component-cb', function() {
+        const cb = $(this);
+        const url = cb.data('url');
+        const isChecked = cb.is(':checked');
+        const badge = cb.closest('td').find('.pos-comp-status-badge');
+
+        cb.prop('disabled', true);
+        $.ajax({
+            url: url,
+            type: 'PATCH',
+            data: {
+                _token: '{{ csrf_token() }}',
+                enabled: isChecked ? 1 : 0
+            },
+            success: function(res) {
+                cb.prop('disabled', false);
+                if (badge.length) {
+                    if (isChecked) {
+                        badge.text('Visible').css({ background: 'rgba(63,185,80,.15)', color: '#3fb950' });
+                    } else {
+                        badge.text('Hidden').css({ background: 'rgba(148,163,184,.12)', color: '#94a3b8' });
+                    }
+                }
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: res.message || 'Updated!',
+                    showConfirmButton: false,
+                    timer: 2200,
+                    background: '#161b22',
+                    color: '#e6edf3'
+                });
+            },
+            error: function(xhr) {
+                cb.prop('disabled', false).prop('checked', !isChecked);
+                const msg = xhr.responseJSON?.message || 'Failed to update POS component visibility.';
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: msg,
+                    background: '#161b22',
+                    color: '#e6edf3'
+                });
+            }
+        });
+    });
+
+    // Bulk Enable / Disable POS Component for selected items
+    function bulkUpdatePosComponent(enabled) {
+        if (selectedItemIds.size === 0) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'No Products Selected',
+                text: 'Please select at least one product first.',
+                background: '#161b22',
+                color: '#e6edf3'
+            });
+            return;
+        }
+
+        const btn = enabled ? $('#btnBulkEnablePosComponent') : $('#btnBulkDisablePosComponent');
+        const origHtml = btn.html();
+        btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span> Updating...');
+
+        $.ajax({
+            url: '{{ route("items.bulk-pos-component") }}',
+            type: 'POST',
+            data: {
+                _token: '{{ csrf_token() }}',
+                item_ids: Array.from(selectedItemIds),
+                enabled: enabled ? 1 : 0
+            },
+            success: function(res) {
+                btn.prop('disabled', false).html(origHtml);
+                selectedItemIds.clear();
+                updateSelectionUI();
+                table.ajax.reload(null, false);
+
+                Swal.fire({
+                    icon: 'success',
+                    title: enabled ? 'Visible on POS Components' : 'Hidden from POS Components',
+                    text: res.message || 'Products updated successfully.',
+                    timer: 2200,
+                    showConfirmButton: false,
+                    background: '#161b22',
+                    color: '#e6edf3'
+                });
+            },
+            error: function(xhr) {
+                btn.prop('disabled', false).html(origHtml);
+                const msg = xhr.responseJSON?.message || 'Failed to update selected products.';
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: msg,
+                    background: '#161b22',
+                    color: '#e6edf3'
+                });
+            }
+        });
+    }
+
+    $('#btnBulkEnablePosComponent').on('click', function() { bulkUpdatePosComponent(true); });
+    $('#btnBulkDisablePosComponent').on('click', function() { bulkUpdatePosComponent(false); });
+
+    // Category POS Components Modal Logic
+    let cachedCatPosRows = [];
+    const selectedCategoryIdsPos = new Set();
+
+    function updateCatPosSelectionUI() {
+        const count = selectedCategoryIdsPos.size;
+        $('.cat-selected-count').text(count);
+        $('#btnEnableSelectedCategories, #btnDisableSelectedCategories').toggleClass('d-none', count === 0);
+
+        const visibleCbs = $('.cat-pos-select-cb:visible');
+        const checkedVisible = visibleCbs.filter(':checked');
+        if (visibleCbs.length > 0 && visibleCbs.length === checkedVisible.length) {
+            $('#selectAllCategoriesPos').prop('checked', true).prop('indeterminate', false);
+        } else if (checkedVisible.length > 0) {
+            $('#selectAllCategoriesPos').prop('checked', false).prop('indeterminate', true);
+        } else {
+            $('#selectAllCategoriesPos').prop('checked', false).prop('indeterminate', false);
+        }
+    }
+
+    function renderCategoryPosList() {
+        const q = ($('#catPosSearchInput').val() || '').trim().toLowerCase();
+        const filtered = cachedCatPosRows.filter(c => !q || (c.category_name || '').toLowerCase().includes(q));
+
+        if (!filtered.length) {
+            $('#categoryPosComponentsList').html('<tr><td colspan="4" class="text-center py-4 text-muted">No matching categories found.</td></tr>');
+            updateCatPosSelectionUI();
+            return;
+        }
+
+        let html = '';
+        filtered.forEach(c => {
+            const isChecked = c.is_pos_component || (c.total_items > 0 && c.enabled_items === c.total_items);
+            const isPartial = !isChecked && c.enabled_items > 0;
+            const badgeStyle = c.enabled_items > 0
+                ? 'background:rgba(63,185,80,.15);color:#3fb950;'
+                : 'background:rgba(148,163,184,.12);color:#94a3b8;';
+            const isSelected = selectedCategoryIdsPos.has(String(c.id));
+
+            html += `<tr>
+                <td class="text-center">
+                    <input type="checkbox" class="form-check-input cat-pos-select-cb" value="${c.id}" ${isSelected ? 'checked' : ''}>
+                </td>
+                <td class="fw-600">
+                    ${escItem(c.category_name)}
+                    ${isPartial ? '<span class="badge bg-warning text-dark ms-1" style="font-size:.65rem;">Partial</span>' : ''}
+                </td>
+                <td class="text-center">
+                    <span class="badge" style="${badgeStyle} font-size:.73rem;">${c.enabled_items} / ${c.total_items} visible</span>
+                </td>
+                <td class="text-center">
+                    <div class="form-check form-switch d-inline-flex align-items-center justify-content-center mb-0">
+                        <input class="form-check-input cat-pos-toggle-switch" type="checkbox" role="switch" data-category-id="${c.id}" style="cursor:pointer;width:36px;height:18px;" ${isChecked ? 'checked' : ''}>
+                    </div>
+                </td>
+            </tr>`;
+        });
+        $('#categoryPosComponentsList').html(html);
+        updateCatPosSelectionUI();
+    }
+
+    function loadCategoryPosComponents() {
+        $('#categoryPosComponentsList').html('<tr><td colspan="4" class="text-center py-4 text-muted"><div class="spinner-border spinner-border-sm me-2"></div>Loading categories...</td></tr>');
+        $.getJSON('{{ route("items.category-pos-components") }}').done(function(res) {
+            cachedCatPosRows = res.categories || [];
+            cachedCatPosRows.forEach(function(c) {
+                $('#itemInputCategory option[value="' + c.id + '"]').attr('data-is-pos-component', c.is_pos_component ? '1' : '0').data('is-pos-component', c.is_pos_component ? 1 : 0);
+                $('#filterItemCategory option[value="' + c.id + '"]').text(c.category_name + ' (' + c.enabled_items + '/' + c.total_items + ' POS)');
+            });
+            renderCategoryPosList();
+        }).fail(function() {
+            $('#categoryPosComponentsList').html('<tr><td colspan="4" class="text-center py-4 text-danger">Failed to load categories.</td></tr>');
+        });
+    }
+
+    $('#categoryPosComponentsModal').on('show.bs.modal', function() {
+        selectedCategoryIdsPos.clear();
+        $('#catPosSearchInput').val('');
+        loadCategoryPosComponents();
+    });
+
+    $('#catPosSearchInput').on('input', renderCategoryPosList);
+
+    $(document).on('change', '.cat-pos-select-cb', function() {
+        if (this.checked) {
+            selectedCategoryIdsPos.add(String(this.value));
+        } else {
+            selectedCategoryIdsPos.delete(String(this.value));
+        }
+        updateCatPosSelectionUI();
+    });
+
+    $('#selectAllCategoriesPos').on('change', function() {
+        const checked = this.checked;
+        $('.cat-pos-select-cb:visible').each(function() {
+            $(this).prop('checked', checked);
+            if (checked) {
+                selectedCategoryIdsPos.add(String(this.value));
+            } else {
+                selectedCategoryIdsPos.delete(String(this.value));
+            }
+        });
+        updateCatPosSelectionUI();
+    });
+
+    function submitCategoryPosToggle(payload, onDone) {
+        $.ajax({
+            url: '{{ route("items.category-pos-component") }}',
+            type: 'POST',
+            data: Object.assign({ _token: '{{ csrf_token() }}' }, payload),
+            success: function(res) {
+                if (typeof onDone === 'function') onDone(true);
+                loadCategoryPosComponents();
+                table.ajax.reload(null, false);
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: res.message || 'Category updated!',
+                    showConfirmButton: false,
+                    timer: 2600,
+                    background: '#161b22',
+                    color: '#e6edf3'
+                });
+            },
+            error: function(xhr) {
+                if (typeof onDone === 'function') onDone(false);
+                const msg = xhr.responseJSON?.message || 'Failed to update category.';
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: msg,
+                    background: '#161b22',
+                    color: '#e6edf3'
+                });
+            }
+        });
+    }
+
+    $(document).on('change', '.cat-pos-toggle-switch', function() {
+        const sw = $(this);
+        const catId = sw.data('category-id');
+        const isChecked = sw.is(':checked');
+        sw.prop('disabled', true);
+        submitCategoryPosToggle({ category_id: catId, enabled: isChecked ? 1 : 0 }, function(ok) {
+            sw.prop('disabled', false);
+            if (!ok) sw.prop('checked', !isChecked);
+        });
+    });
+
+    $('#btnEnableSelectedCategories').on('click', function() {
+        if (!selectedCategoryIdsPos.size) return;
+        const btn = $(this);
+        btn.prop('disabled', true);
+        submitCategoryPosToggle({ category_ids: Array.from(selectedCategoryIdsPos), enabled: 1 }, function() {
+            btn.prop('disabled', false);
+            selectedCategoryIdsPos.clear();
+            updateCatPosSelectionUI();
+        });
+    });
+
+    $('#btnDisableSelectedCategories').on('click', function() {
+        if (!selectedCategoryIdsPos.size) return;
+        const btn = $(this);
+        btn.prop('disabled', true);
+        submitCategoryPosToggle({ category_ids: Array.from(selectedCategoryIdsPos), enabled: 0 }, function() {
+            btn.prop('disabled', false);
+            selectedCategoryIdsPos.clear();
+            updateCatPosSelectionUI();
+        });
     });
 
     // Handle individual row checkbox change
@@ -443,6 +983,7 @@ $(function() {
         $('#itemInputModel').val(data.model || '');
         $('#itemInputWarranty').val(data.warranty || '');
         $('#itemInputSpec').val(data.spec || '');
+        $('#itemInputIsPosComponent').prop('checked', Boolean(Number(data.isPosComponent)));
         $('#itemInputImage').val('');
 
         if (data.imageUrl) {
@@ -468,7 +1009,15 @@ $(function() {
         $('#itemInputCategory').val('').trigger('change');
         const defaultUnitVal = $('#itemInputUnit option[data-is-default="1"]').val() || '';
         $('#itemInputUnit').val(defaultUnitVal).trigger('change');
+        $('#itemInputIsPosComponent').prop('checked', false);
         $('#editItemCurrentImageWrap').addClass('d-none');
+    });
+
+    $('#itemInputCategory').on('change', function() {
+        if ($('#itemFormMethod').val() === 'POST') {
+            const isCatComp = $(this).find(':selected').data('is-pos-component');
+            $('#itemInputIsPosComponent').prop('checked', Boolean(Number(isCatComp)));
+        }
     });
 
     $(document).on('click', '.btn-edit-item', function() {
@@ -481,6 +1030,7 @@ $(function() {
             model: btn.data('model'),
             warranty: btn.data('warranty'),
             spec: btn.data('spec'),
+            isPosComponent: btn.data('is-pos-component'),
             imageUrl: btn.data('image-url'),
             updateUrl: btn.data('update-url')
         });
@@ -502,6 +1052,7 @@ $(function() {
                 model: res.model,
                 warranty: res.warranty_period,
                 spec: res.specification,
+                isPosComponent: res.is_pos_component ? 1 : 0,
                 imageUrl: res.image_url,
                 updateUrl: res.update_url
             };
@@ -550,6 +1101,7 @@ $(function() {
                             <tr><th class="text-muted">Brand</th><td>${escItem(res.brand || '—')}</td></tr>
                             <tr><th class="text-muted">Model</th><td>${escItem(res.model || '—')}</td></tr>
                             <tr><th class="text-muted">Warranty</th><td>${escItem(res.warranty_period || '—')}</td></tr>
+                            <tr><th class="text-muted">POS Component</th><td>${res.is_pos_component ? '<span class="badge" style="background:rgba(63,185,80,.15);color:#3fb950;">Visible on POS</span>' : '<span class="badge" style="background:rgba(148,163,184,.15);color:#94a3b8;">Hidden</span>'}</td></tr>
                             <tr><th class="text-muted">Specs</th><td style="white-space:pre-wrap;">${escItem(res.specification || '—')}</td></tr>
                         </table>
                     </div>

@@ -6,18 +6,140 @@
 @endsection
 @section('content')
 <style>
+    .ss-table-card {
+        overflow: hidden;
+    }
+    .ss-table-card #shopStockTable_wrapper {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+    .ss-table-card #shopStockTable_wrapper > .row:first-child,
+    .ss-table-card #shopStockTable_wrapper > .row:last-child {
+        padding-left: 0.25rem;
+        padding-right: 0.25rem;
+    }
+    .ss-table-card #shopStockTable_wrapper .dataTables_length,
+    .ss-table-card #shopStockTable_wrapper .dataTables_filter,
+    .ss-table-card #shopStockTable_wrapper .dataTables_info,
+    .ss-table-card #shopStockTable_wrapper .dataTables_paginate {
+        padding-left: 0.25rem;
+        padding-right: 0.25rem;
+    }
+    #shopStockTable {
+        width: 100% !important;
+        max-width: 100% !important;
+        font-size: 0.8rem;
+    }
+    #shopStockTable > :not(caption) > * > * {
+        padding: 0.58rem 0.45rem;
+        vertical-align: middle;
+    }
+    #shopStockTable thead th {
+        font-size: 0.68rem !important;
+        letter-spacing: 0.03em !important;
+        line-height: 1.2 !important;
+        white-space: normal !important;
+        vertical-align: middle !important;
+    }
+    #shopStockTable thead th.sorting,
+    #shopStockTable thead th.sorting_asc,
+    #shopStockTable thead th.sorting_desc {
+        padding-right: 1.25rem !important;
+    }
+    #shopStockTable th.check-col,
+    #shopStockTable td.check-col {
+        width: 30px;
+        padding-left: 0.35rem;
+        padding-right: 0.35rem;
+    }
+    #shopStockTable th.iter-col,
+    #shopStockTable td.iter-col {
+        width: 38px;
+        white-space: nowrap;
+    }
+    #shopStockTable.dtr-inline.collapsed th.iter-col,
+    #shopStockTable.dtr-inline.collapsed td.iter-col {
+        width: 56px;
+    }
+    #shopStockTable th.shop-col,
+    #shopStockTable td.shop-col {
+        max-width: 120px;
+        font-size: 0.76rem;
+        line-height: 1.25;
+        white-space: normal;
+        word-break: break-word;
+    }
+    #shopStockTable th.product-col,
+    #shopStockTable td.product-col {
+        min-width: 155px;
+        white-space: normal;
+    }
+    #shopStockTable th.cat-col,
+    #shopStockTable td.cat-col {
+        white-space: nowrap;
+    }
+    #shopStockTable th.qty-col,
+    #shopStockTable td.qty-col,
+    #shopStockTable th.alert-col,
+    #shopStockTable td.alert-col {
+        white-space: nowrap;
+    }
+    #shopStockTable th.price-col,
+    #shopStockTable td.price-col {
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+        font-size: 0.78rem;
+        font-weight: 600;
+    }
+    #shopStockTable th.actions-col,
+    #shopStockTable td.actions-col {
+        white-space: nowrap !important;
+        text-align: right;
+    }
+    #shopStockTable .ss-row-actions {
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.25rem;
+        flex-wrap: nowrap;
+    }
+    #shopStockTable tr.child .dtr-data .ss-row-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        gap: 0.35rem;
+        width: 100%;
+    }
+    #shopStockTable .ss-comp-switch {
+        display: inline-flex;
+        align-items: center;
+        margin: 0 0 0 0.15rem;
+        padding-left: 2.1em;
+        min-height: auto;
+    }
+    #shopStockTable .ss-comp-switch .form-check-input {
+        cursor: pointer;
+        width: 28px;
+        height: 15px;
+        margin-top: 0;
+        margin-left: -2.1em;
+    }
     #shopStockTable .bi {
-        font-size: 0.78rem !important;
+        font-size: 0.76rem !important;
     }
     #shopStockTable .btn .bi {
         font-size: 0.72rem !important;
     }
     #shopStockTable .btn,
     #shopStockTable .btn-xs {
-        padding: 3.5px 7px !important;
-        font-size: 0.76rem !important;
-        line-height: 1.3 !important;
+        padding: 3px 6px !important;
+        font-size: 0.74rem !important;
+        line-height: 1.25 !important;
         min-height: auto !important;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
     }
     /* ════════════════════════════════════════════════════════════════
        HIGH-SPECIFICITY DATATABLES RESPONSIVE DRAWER OVERRIDES
@@ -77,18 +199,18 @@
         box-sizing: border-box !important;
     }
     /* Force Actions li and dtr-data to take 100% full width below dtr-title */
-    table.dataTable#shopStockTable > tbody > tr.child ul.dtr-details > li:last-child,
+    table.dataTable#shopStockTable > tbody > tr.child ul.dtr-details > li:has(.ss-row-actions),
     table.dataTable#shopStockTable > tbody > tr.child ul.dtr-details > li:has(.child-details-template) {
         flex-direction: column !important;
         align-items: flex-start !important;
         justify-content: flex-start !important;
     }
-    table.dataTable#shopStockTable > tbody > tr.child ul.dtr-details > li:last-child span.dtr-title,
+    table.dataTable#shopStockTable > tbody > tr.child ul.dtr-details > li:has(.ss-row-actions) span.dtr-title,
     table.dataTable#shopStockTable > tbody > tr.child ul.dtr-details > li:has(.child-details-template) span.dtr-title {
         width: 100% !important;
         margin-bottom: 0.35rem !important;
     }
-    table.dataTable#shopStockTable > tbody > tr.child ul.dtr-details > li:last-child span.dtr-data,
+    table.dataTable#shopStockTable > tbody > tr.child ul.dtr-details > li:has(.ss-row-actions) span.dtr-data,
     table.dataTable#shopStockTable > tbody > tr.child ul.dtr-details > li:has(.child-details-template) span.dtr-data,
     table.dataTable#shopStockTable > tbody > tr.child ul.dtr-details span.dtr-data.has-expanded-template {
         display: flex !important;
@@ -756,6 +878,7 @@
         }
         #shopStockTable td.product-col,
         #shopStockTable th.product-col {
+            min-width: 0 !important;
             width: auto !important;
             white-space: normal !important;
             word-break: break-word !important;
@@ -1055,24 +1178,24 @@
     </div>
 </div>
 
-<div class="card shadow-sm border-0">
-    <div class="card-body p-3 p-md-4">
-        <table class="table table-hover align-middle w-100" id="shopStockTable">
+<div class="card shadow-sm border-0 ss-table-card">
+    <div class="card-body p-2 p-md-3">
+        <table class="table table-hover align-middle w-100 dt-mobile-table dt-has-checkbox" id="shopStockTable">
             <thead>
                 <tr>
-                    <th data-priority="1000" class="min-tablet-l no-sort text-center" style="width: 30px;"><input type="checkbox" id="checkAllStocks" style="cursor:pointer;"></th>
-                    <th data-priority="1" class="all iter-col text-center" style="width: 45px;">#</th>
-                    <th data-priority="10" class="min-tablet-l">Shop</th>
-                    <th data-priority="1" class="all product-col">Product Details</th>
-                    <th data-priority="5" class="min-tablet-l">Category</th>
-                    <th data-priority="6" class="min-tablet-l">Initial Qty</th>
-                    <th data-priority="2" class="min-tablet-l">Remaining Qty</th>
-                    <th data-priority="7" class="min-tablet-l">Alert Threshold</th>
+                    <th data-priority="1000" class="min-tablet-l no-sort text-center check-col"><input type="checkbox" id="checkAllStocks" style="cursor:pointer;"></th>
+                    <th data-priority="1" class="all iter-col text-center">#</th>
+                    <th data-priority="11" class="min-tablet-l shop-col">Shop</th>
+                    <th data-priority="1" class="all product-col primary-col">Product Details</th>
+                    <th data-priority="6" class="min-tablet-l cat-col">Category</th>
+                    <th data-priority="8" class="min-tablet-l qty-col text-center">Initial Qty</th>
+                    <th data-priority="3" class="min-tablet-l qty-col text-center">Remaining Qty</th>
+                    <th data-priority="10" class="min-tablet-l alert-col text-center">Alert Threshold</th>
                     @if(auth()->user()->isOwner() || auth()->user()->isShopAdmin())
-                    <th data-priority="4" class="min-tablet-l">Buying Price</th>
+                    <th data-priority="5" class="min-tablet-l price-col text-end">Buying Price</th>
                     @endif
-                    <th data-priority="3" class="min-tablet-l">Selling Price</th>
-                    <th data-priority="3" class="min-tablet-l no-sort text-end" style="min-width: 100px;">Actions</th>
+                    <th data-priority="4" class="min-tablet-l price-col text-end">Selling Price</th>
+                    <th data-priority="2" class="min-tablet-l no-sort text-end actions-col">Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -1766,25 +1889,26 @@
         const isShopAdmin = {{ auth()->user()->isShopAdmin() ? 'true' : 'false' }};
 
         var columns = [
-            { data: 'checkbox', name: 'checkbox', orderable: false, searchable: false, responsivePriority: 1000, className: 'min-tablet-l text-center' },
+            { data: 'checkbox', name: 'checkbox', orderable: false, searchable: false, responsivePriority: 1000, className: 'min-tablet-l text-center check-col' },
             { data: 'iteration', name: 'iteration', responsivePriority: 1, className: 'all iter-col text-center' },
-            { data: 'shop', name: 'shop', responsivePriority: 10, className: 'min-tablet-l' },
-            { data: 'product', name: 'product', responsivePriority: 1, className: 'all product-col' },
-            { data: 'category', name: 'category', responsivePriority: 5, className: 'min-tablet-l' },
-            { data: 'initial_qty', name: 'initial_qty', responsivePriority: 6, className: 'min-tablet-l' },
-            { data: 'remaining_qty', name: 'remaining_qty', responsivePriority: 2, className: 'min-tablet-l' },
-            { data: 'alert_threshold', name: 'alert_threshold', responsivePriority: 7, className: 'min-tablet-l' }
+            { data: 'shop', name: 'shop', responsivePriority: 11, className: 'min-tablet-l shop-col' },
+            { data: 'product', name: 'product', responsivePriority: 1, className: 'all product-col primary-col' },
+            { data: 'category', name: 'category', responsivePriority: 6, className: 'min-tablet-l cat-col' },
+            { data: 'initial_qty', name: 'initial_qty', responsivePriority: 8, className: 'min-tablet-l qty-col text-center' },
+            { data: 'remaining_qty', name: 'remaining_qty', responsivePriority: 3, className: 'min-tablet-l qty-col text-center' },
+            { data: 'alert_threshold', name: 'alert_threshold', responsivePriority: 10, className: 'min-tablet-l alert-col text-center' }
         ];
 
         if (isOwner || isShopAdmin) {
-            columns.push({ data: 'buying_price', name: 'buying_price', responsivePriority: 4, className: 'min-tablet-l' });
+            columns.push({ data: 'buying_price', name: 'buying_price', responsivePriority: 5, className: 'min-tablet-l price-col text-end' });
         }
-        columns.push({ data: 'selling_price', name: 'selling_price', responsivePriority: 3, className: 'min-tablet-l' });
-        columns.push({ data: 'actions', name: 'actions', orderable: false, searchable: false, responsivePriority: 3, className: 'min-tablet-l text-end' });
+        columns.push({ data: 'selling_price', name: 'selling_price', responsivePriority: 4, className: 'min-tablet-l price-col text-end' });
+        columns.push({ data: 'actions', name: 'actions', orderable: false, searchable: false, responsivePriority: 2, className: 'min-tablet-l actions-col text-end' });
 
         const table = $('#shopStockTable').DataTable({
             processing: true,
             serverSide: true,
+            autoWidth: false,
             pageLength: 10,
             lengthChange: true,
             lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
@@ -2073,9 +2197,10 @@
                 }
             }
 
-            // 3. If in mobile mode (dtr-control present) but responsive drawer is not open yet, open it first then expand batch details!
+            // 3. If Actions column is collapsed into the Responsive drawer (not visible in parent row), open the drawer first then expand batch details!
             const dtrControl = tr.find('td.dtr-control, .dtr-control');
-            if (dtrControl.length > 0 && window.innerWidth < 992) {
+            const isActionsHidden = tr.find('td.actions-col').is(':hidden');
+            if (dtrControl.length > 0 && isActionsHidden) {
                 dtrControl.trigger('click');
                 setTimeout(() => {
                     const openChildRow = tr.next('tr.child, tr.dtr-child');
@@ -2092,12 +2217,15 @@
 
             // 4. Desktop mode: standard DataTables row child API
             const row = table.row(tr);
-            if (row && row.child.isShown()) {
+            if (row && row.child.isShown() && tr.hasClass('shown')) {
                 row.child.hide();
                 tr.removeClass('shown');
                 if (icon.length) icon.removeClass('bi-chevron-up').addClass('bi-chevron-down');
                 btn.removeClass('btn-info').addClass('btn-outline-info');
             } else if (row) {
+                if (row.child.isShown()) {
+                    tr.removeClass('parent');
+                }
                 const childHtml = tr.find('.child-details-template').html();
                 if (childHtml) {
                     row.child(childHtml).show();

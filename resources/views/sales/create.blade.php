@@ -831,19 +831,7 @@
         }
     });
 
-    const availableComponentsData = [
-        @foreach($shopStocks as $ss)
-            @if(!str_starts_with($ss->id, 'item_') && $ss->remaining_quantity > 0)
-            {
-                item_id: {{ $ss->item_id }},
-                item_name: {!! json_encode($ss->item->item_name) !!},
-                brand: {!! json_encode($ss->item->brand ?: '—') !!},
-                stock: {{ $ss->remaining_quantity }},
-                is_admin_stock: {{ (isset($ss->is_admin_stock) && $ss->is_admin_stock) ? 'true' : 'false' }}
-            },
-            @endif
-        @endforeach
-    ];
+    const availableComponentsData = @json($availablePosComponents ?? []);
 
     function addComponentToCartItem(cartItemId) {
         const select = document.getElementById('comp-select-' + cartItemId);
@@ -883,7 +871,7 @@
 
             if (filteredComponents.length === 0) {
                 const stockLabel = targetIsAdminStock ? 'Admin Shop Stock' : 'Shop Stock (Main Store)';
-                optionsHtml += `<option value="" disabled>No available components in ${stockLabel}</option>`;
+                optionsHtml += `<option value="" disabled>No enabled POS components available in ${stockLabel}</option>`;
             } else {
                 filteredComponents.forEach(c => {
                     const labelType = c.is_admin_stock ? '(Admin Stock)' : '(Shop Stock)';

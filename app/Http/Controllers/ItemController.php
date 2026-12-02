@@ -17,7 +17,13 @@ class ItemController extends Controller
 {
     public function index()
     {
-        $categories = Category::where('is_admin_category', false)->orderBy('category_name')->get();
+        $categories = Category::where('is_admin_category', false)
+            ->withCount([
+                'items as total_items_count' => fn ($q) => $q->where('is_admin_item', false),
+                'items as pos_component_items_count' => fn ($q) => $q->where('is_admin_item', false)->where('is_pos_component', true),
+            ])
+            ->orderBy('category_name')
+            ->get();
         $units = Unit::orderBy('name')->get();
         return view('items.index', compact('categories', 'units'));
     }
@@ -27,6 +33,14 @@ class ItemController extends Controller
         $query = Item::query()->where('is_admin_item', false);
 
         $recordsTotal = (clone $query)->count();
+
+        if ($request->filled('category_id')) {
+            $query->where('category_id', (int) $request->input('category_id'));
+        }
+
+        if ($request->filled('pos_component') && in_array((string) $request->input('pos_component'), ['0', '1'], true)) {
+            $query->where('is_pos_component', $request->input('pos_component') === '1');
+        }
 
         $searchValue = trim($request->input('search.value', ''));
         if ($searchValue !== '') {
@@ -61,8 +75,8 @@ class ItemController extends Controller
             $stock = $item->mainStocks->sum('remaining_quantity');
             $stockHtml = '<span style="font-weight:700;color:' . ($stock > 0 ? '#3fb950' : '#e94560') . ';">' . $stock . '</span> <small style="color:var(--text-secondary);font-size:0.72rem;">' . e($item->unit_symbol) . '</small>';
             $categoryName = e($item->category ? $item->category->category_name : '—');
-            $categoryHtml = '<span style="background:rgba(188,140,255,.12);color:#bc8cff;padding:.2rem .5rem;border-radius:6px;font-size:.73rem;font-weight:600;">' . $categoryName . '</span>';
-            $unitHtml = '<span class="badge" style="background:rgba(88,166,255,.12);color:#58a6ff;font-size:.75rem;font-weight:600;">' . e($item->unit_symbol) . '</span>';
+            $categoryHtml = '<span style="display:inline-block;background:rgba(188,140,255,.12);color:#bc8cff;padding:.2rem .5rem;border-radius:6px;font-size:.72rem;font-weight:600;line-height:1.25;">' . $categoryName . '</span>';
+            $unitHtml = '<span class="badge" style="background:rgba(88,166,255,.12);color:#58a6ff;font-size:.73rem;font-weight:600;">' . e($item->unit_symbol) . '</span>';
             
             $imageHtml = $item->image_path
                 ? '<div class="product-img-wrapper overflow-hidden rounded position-relative" style="width: 36px; height: 36px; flex-shrink: 0; cursor: pointer; border: 1px solid var(--card-border);" onclick="zoomProductImage(\'' . asset('media/' . $item->image_path) . '\', \'' . addslashes(e($item->item_name)) . '\')" title="Click to zoom image">
@@ -102,13 +116,13 @@ class ItemController extends Controller
             }
 
             if ($shopTotal === 0) {
-                $shopStockHtml = '<span style="background:rgba(148,163,184,.12);color:#94a3b8;padding:.2rem .5rem;border-radius:6px;font-size:.75rem;font-weight:600;" title="Not stocked in any shop">0 available / 0 total</span>';
+                $shopStockHtml = '<span style="display:inline-block;white-space:nowrap;background:rgba(148,163,184,.12);color:#94a3b8;padding:.2rem .48rem;border-radius:6px;font-size:.72rem;font-weight:600;line-height:1.25;" title="Not stocked in any shop">0 / 0</span>';
             } elseif ($shopRemaining > 0) {
-                $shopStockHtml = '<span style="background:rgba(88,166,255,.12);color:#58a6ff;padding:.2rem .5rem;border-radius:6px;font-size:.75rem;font-weight:600;" title="' . e($shopBadgeTitle) . '">'
-                    . e($shopRemaining . ' available / ' . $shopTotal . ' total') . '</span>';
+                $shopStockHtml = '<span style="display:inline-block;white-space:nowrap;background:rgba(88,166,255,.12);color:#58a6ff;padding:.2rem .48rem;border-radius:6px;font-size:.72rem;font-weight:600;line-height:1.25;" title="' . e($shopBadgeTitle) . '">'
+                    . e($shopRemaining . ' avail / ' . $shopTotal) . '</span>';
             } else {
-                $shopStockHtml = '<span style="background:rgba(233,69,96,.12);color:#e94560;padding:.2rem .5rem;border-radius:6px;font-size:.75rem;font-weight:600;" title="' . e($shopBadgeTitle) . '">'
-                    . e('0 available / ' . $shopTotal . ' total') . '</span>';
+                $shopStockHtml = '<span style="display:inline-block;white-space:nowrap;background:rgba(233,69,96,.12);color:#e94560;padding:.2rem .48rem;border-radius:6px;font-size:.72rem;font-weight:600;line-height:1.25;" title="' . e($shopBadgeTitle) . '">'
+                    . e('0 avail / ' . $shopTotal) . '</span>';
             }
 
             $hasMainStock = ($item->mainStocks->sum('stocked_quantity') > 0 || $item->mainStocks->sum('remaining_quantity') > 0);
@@ -117,7 +131,7 @@ class ItemController extends Controller
 
             $imageUrl = $item->image_path ? asset('media/' . $item->image_path) : '';
 
-            $actions = '<div class="d-flex gap-1 justify-content-end">
+            $actions = '<div class="items-row-actions">
                 <button type="button" class="btn btn-xs btn-outline-custom btn-view-item"
                     data-show-url="' . route('items.show', $item) . '"
                     title="View"><i class="bi bi-eye"></i></button>
@@ -130,6 +144,7 @@ class ItemController extends Controller
                     data-model="' . e($item->model ?? '') . '"
                     data-warranty="' . e($item->warranty_period ?? '') . '"
                     data-spec="' . e($item->specification ?? '') . '"
+                    data-is-pos-component="' . ($item->is_pos_component ? '1' : '0') . '"
                     data-image-url="' . e($imageUrl) . '"
                     data-update-url="' . route('items.update', $item) . '"
                     title="Edit"><i class="bi bi-pencil"></i></button>';
@@ -152,7 +167,7 @@ class ItemController extends Controller
                 </button>';
             } else {
                 $actions .= '
-                <form method="POST" action="' . route('items.destroy', $item) . '" id="del-item-' . $item->id . '" class="d-inline">
+                <form method="POST" action="' . route('items.destroy', $item) . '" id="del-item-' . $item->id . '" class="d-inline m-0">
                     ' . csrf_field() . method_field('DELETE') . '
                     <button type="button" class="btn btn-xs btn-outline-custom"
                         data-confirm="Delete this product?"
@@ -163,6 +178,18 @@ class ItemController extends Controller
             }
 
             $actions .= '</div>';
+
+            $isPosComp = (bool) $item->is_pos_component;
+            $posCompChecked = $isPosComp ? 'checked' : '';
+            $posCompBadge = $isPosComp
+                ? '<span class="pos-comp-status-badge badge" style="background:rgba(63,185,80,.15);color:#3fb950;font-size:.66rem;">Visible</span>'
+                : '<span class="pos-comp-status-badge badge" style="background:rgba(148,163,184,.12);color:#94a3b8;font-size:.66rem;">Hidden</span>';
+            $posComponentHtml = '<div class="d-inline-flex align-items-center justify-content-center gap-1">'
+                . '<div class="form-check form-switch items-pos-switch" title="Allow this product to appear in POS Added Components across all shops (when in stock)">'
+                . '<input class="form-check-input toggle-pos-component-cb" type="checkbox" role="switch" data-id="' . $item->id . '" data-url="' . route('items.toggle-pos-component', $item) . '" ' . $posCompChecked . '>'
+                . '</div>'
+                . $posCompBadge
+                . '</div>';
 
             $data[] = [
                 'id' => $item->id,
@@ -175,6 +202,7 @@ class ItemController extends Controller
                 'warranty' => e($item->warranty_period ?: '—'),
                 'main_stock' => $stockHtml,
                 'shop_stock' => $shopStockHtml,
+                'pos_component' => $posComponentHtml,
                 'actions' => $actions,
             ];
         }
@@ -205,6 +233,117 @@ class ItemController extends Controller
         ]);
     }
 
+    public function togglePosComponent(Request $request, Item $item)
+    {
+        if ($item->is_admin_item) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized item.'], 403);
+        }
+
+        $request->validate([
+            'enabled' => 'required|boolean',
+        ]);
+
+        $enabled = $request->boolean('enabled');
+        $item->update(['is_pos_component' => $enabled]);
+
+        return response()->json([
+            'success' => true,
+            'enabled' => (bool) $item->is_pos_component,
+            'message' => $enabled
+                ? "\"{$item->item_name}\" is now visible on POS Added Components across all shops."
+                : "\"{$item->item_name}\" is now hidden from POS Added Components.",
+        ]);
+    }
+
+    public function bulkTogglePosComponent(Request $request)
+    {
+        $request->validate([
+            'item_ids'   => 'required|array|min:1',
+            'item_ids.*' => 'required|integer|exists:items,id',
+            'enabled'    => 'required|boolean',
+        ]);
+
+        $enabled = $request->boolean('enabled');
+        $count = Item::whereIn('id', $request->item_ids)
+            ->where('is_admin_item', false)
+            ->update(['is_pos_component' => $enabled]);
+
+        return response()->json([
+            'success' => true,
+            'enabled' => $enabled,
+            'count'   => $count,
+            'message' => $enabled
+                ? "Enabled {$count} product(s) to appear in POS Added Components across all shops."
+                : "Hidden {$count} product(s) from POS Added Components across all shops.",
+        ]);
+    }
+
+    public function categoryPosComponents()
+    {
+        $categories = Category::where('is_admin_category', false)
+            ->withCount([
+                'items as total_items' => fn ($q) => $q->where('is_admin_item', false),
+                'items as enabled_items' => fn ($q) => $q->where('is_admin_item', false)->where('is_pos_component', true),
+            ])
+            ->orderBy('category_name')
+            ->get()
+            ->map(fn ($c) => [
+                'id'               => $c->id,
+                'category_name'    => $c->category_name,
+                'is_pos_component' => (bool) $c->is_pos_component,
+                'total_items'      => (int) $c->total_items,
+                'enabled_items'    => (int) $c->enabled_items,
+            ]);
+
+        return response()->json([
+            'success'    => true,
+            'categories' => $categories,
+        ]);
+    }
+
+    public function toggleCategoryPosComponent(Request $request)
+    {
+        $request->validate([
+            'category_id'    => 'nullable|integer|exists:categories,id',
+            'category_ids'   => 'nullable|array|min:1',
+            'category_ids.*' => 'integer|exists:categories,id',
+            'enabled'        => 'required|boolean',
+        ]);
+
+        $categoryIds = collect($request->input('category_ids', []))
+            ->when($request->filled('category_id'), fn ($c) => $c->push((int) $request->input('category_id')))
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        if (empty($categoryIds)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Please select at least one category.',
+            ], 422);
+        }
+
+        $enabled = $request->boolean('enabled');
+        $affectedItems = 0;
+
+        DB::transaction(function () use ($categoryIds, $enabled, &$affectedItems) {
+            Category::whereIn('id', $categoryIds)->update(['is_pos_component' => $enabled]);
+            $affectedItems = Item::whereIn('category_id', $categoryIds)->update(['is_pos_component' => $enabled]);
+        });
+
+        $catNames = Category::whereIn('id', $categoryIds)->pluck('category_name')->implode(', ');
+
+        return response()->json([
+            'success'        => true,
+            'enabled'        => $enabled,
+            'affected_items' => $affectedItems,
+            'message'        => $enabled
+                ? "Enabled {$affectedItems} product(s) in ({$catNames}) to appear in POS Added Components across all shops."
+                : "Hidden {$affectedItems} product(s) in ({$catNames}) from POS Added Components across all shops.",
+        ]);
+    }
+
     public function create()
     {
         $categories = Category::where('is_admin_category', false)->orderBy('category_name')->get();
@@ -228,6 +367,13 @@ class ItemController extends Controller
         $data = $request->only(
             'item_name', 'category_id', 'unit_id', 'specification', 'brand', 'model', 'warranty_period'
         );
+
+        if ($request->has('is_pos_component')) {
+            $data['is_pos_component'] = $request->boolean('is_pos_component');
+        } else {
+            $category = Category::find($data['category_id']);
+            $data['is_pos_component'] = (bool) ($category?->is_pos_component ?? false);
+        }
 
         if ($request->hasFile('image')) {
             $data['image_path'] = ImageCompressor::compressAndStore($request->file('image'), 'items', 'public', 1200, 80);
@@ -256,6 +402,7 @@ class ItemController extends Controller
                 'model'           => $item->model ?: '',
                 'warranty_period' => $item->warranty_period ?: '',
                 'specification'   => $item->specification ?: '',
+                'is_pos_component' => (bool) $item->is_pos_component,
                 'image_url'       => $item->image_path ? asset('media/' . $item->image_path) : null,
                 'full_url'        => route('items.show', $item),
                 'update_url'      => route('items.update', $item),
@@ -309,6 +456,10 @@ class ItemController extends Controller
         $data = $request->only(
             'item_name', 'category_id', 'unit_id', 'specification', 'brand', 'model', 'warranty_period'
         );
+
+        if ($request->has('is_pos_component')) {
+            $data['is_pos_component'] = $request->boolean('is_pos_component');
+        }
 
         if ($request->hasFile('image')) {
             if ($item->image_path) {
@@ -603,7 +754,8 @@ class ItemController extends Controller
                             'model' => $data['model'],
                             'specification' => $data['specification'],
                             'warranty_period' => $data['warranty_period'],
-                            'is_admin_item' => false
+                            'is_admin_item' => false,
+                            'is_pos_component' => (bool) $category->is_pos_component,
                         ]);
                     } else {
                         // Update existing item attributes

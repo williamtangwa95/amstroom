@@ -71,6 +71,7 @@ Route::middleware('auth')->group(function () {
         Route::get('categories/import-template', [CategoryController::class, 'downloadTemplate'])->name('categories.import-template');
         Route::post('categories/import', [CategoryController::class, 'import'])->name('categories.import');
         Route::resource('categories', CategoryController::class);
+        Route::patch('categories/{category}/toggle-pos-component', [CategoryController::class, 'togglePosComponent'])->name('categories.toggle-pos-component');
 
         // Units
         Route::get('units/data', [UnitController::class, 'data'])->name('units.data');
@@ -79,9 +80,13 @@ Route::middleware('auth')->group(function () {
         // Items
         Route::get('items/data', [ItemController::class, 'data'])->name('items.data');
         Route::post('items/bulk-assign-unit', [ItemController::class, 'bulkAssignUnit'])->name('items.bulk-assign-unit');
+        Route::post('items/bulk-pos-component', [ItemController::class, 'bulkTogglePosComponent'])->name('items.bulk-pos-component');
+        Route::get('items/category-pos-components', [ItemController::class, 'categoryPosComponents'])->name('items.category-pos-components');
+        Route::post('items/category-pos-component', [ItemController::class, 'toggleCategoryPosComponent'])->name('items.category-pos-component');
         Route::get('items/import-template', [ItemController::class, 'downloadTemplate'])->name('items.import-template');
         Route::post('items/import', [ItemController::class, 'import'])->name('items.import');
         Route::resource('items', ItemController::class);
+        Route::patch('items/{item}/toggle-pos-component', [ItemController::class, 'togglePosComponent'])->name('items.toggle-pos-component');
         Route::post('items/{item}/components', [ItemController::class, 'addComponent'])->name('items.add-component');
         Route::delete('items/{item}/components/{component}', [ItemController::class, 'removeComponent'])->name('items.remove-component');
 

@@ -322,10 +322,11 @@ class ShopStockController extends Controller
                 }
             }
 
-            $alertHtml = e($firstSt->low_stock_alert) . ' units';
+            $alertHtml = '<span class="d-inline-flex align-items-center gap-1 text-nowrap">' . e($firstSt->low_stock_alert) . ' <small class="text-muted">units</small>';
             if (auth()->user()->isOwner() || auth()->user()->isShopAdmin()) {
-                $alertHtml .= ' <button type="button" class="btn btn-xs btn-outline-warning btn-edit-alert ms-1 p-0 px-1" data-ids=\'' . json_encode($allIds) . '\' data-current="' . $firstSt->low_stock_alert . '" data-item="' . e($firstSt->item->item_name ?? 'Item') . '" title="Edit Alert Threshold"><i class="bi bi-pencil" style="font-size:.65rem;"></i></button>';
+                $alertHtml .= '<button type="button" class="btn btn-xs btn-outline-warning btn-edit-alert p-0 px-1" data-ids=\'' . json_encode($allIds) . '\' data-current="' . $firstSt->low_stock_alert . '" data-item="' . e($firstSt->item->item_name ?? 'Item') . '" title="Edit Alert Threshold"><i class="bi bi-pencil" style="font-size:.65rem;"></i></button>';
             }
+            $alertHtml .= '</span>';
 
             if (auth()->user()->isOwner()) {
                 if ($firstSt->item && $firstSt->item->components()->exists()) {
@@ -517,8 +518,8 @@ class ShopStockController extends Controller
 
             $canDeleteFirst = auth()->user()->isOwner() || (auth()->user()->isShopAdmin() && auth()->user()->shop_id == $firstSt->shop_id && $firstSt->is_admin_stock);
 
-            $actions = '<div class="d-flex align-items-center gap-2 flex-wrap w-100 mb-2">';
-            $actions .= '<button type="button" class="btn btn-xs btn-outline-info toggle-child-details" title="Toggle batch details"><i class="bi bi-chevron-down me-1"></i><span class="d-inline d-md-none">Batches</span></button>';
+            $actions = '<div class="ss-row-actions">';
+            $actions .= '<button type="button" class="btn btn-xs btn-outline-info toggle-child-details" title="Toggle batch details"><i class="bi bi-chevron-down"></i><span class="d-inline d-md-none ms-1">Batches</span></button>';
             
             if ($hasPendingPrice && (auth()->user()->isOwner() || (auth()->user()->isShopAdmin() && auth()->user()->shop_id == $firstSt->shop_id))) {
                 $pendingPriceVal = $firstSt->pending_selling_price > 0 ? $firstSt->pending_selling_price : $firstSt->selling_price;
@@ -530,12 +531,12 @@ class ShopStockController extends Controller
                     . 'data-selling-price="' . (float)$firstSt->selling_price . '" '
                     . 'data-pending-price="' . (float)$pendingPriceVal . '" '
                     . 'title="Update Shop Stock Selling Price">'
-                    . '<i class="bi bi-currency-dollar me-1"></i> Update Selling Price'
+                    . '<i class="bi bi-currency-dollar"></i><span class="ms-1">Price</span>'
                     . '</button>';
             }
 
             if (auth()->user()->isOwner() || (auth()->user()->isShopAdmin() && auth()->user()->shop_id == $firstSt->shop_id)) {
-                $actions .= '<button type="button" class="btn btn-xs btn-outline-success btn-quick-restock" data-shop-id="' . $firstSt->shop_id . '" data-item-id="' . $firstSt->item_id . '" data-item-name="' . e($firstSt->item->item_name ?? '') . '" data-buying-price="' . (int)$firstSt->buying_price . '" data-selling-price="' . (int)$firstSt->selling_price . '" data-low-stock-alert="' . $firstSt->low_stock_alert . '" data-is-admin-stock="' . ($firstSt->is_admin_stock ? 1 : 0) . '" title="Quick Restock"><i class="bi bi-plus-square me-1"></i></button>';
+                $actions .= '<button type="button" class="btn btn-xs btn-outline-success btn-quick-restock" data-shop-id="' . $firstSt->shop_id . '" data-item-id="' . $firstSt->item_id . '" data-item-name="' . e($firstSt->item->item_name ?? '') . '" data-buying-price="' . (int)$firstSt->buying_price . '" data-selling-price="' . (int)$firstSt->selling_price . '" data-low-stock-alert="' . $firstSt->low_stock_alert . '" data-is-admin-stock="' . ($firstSt->is_admin_stock ? 1 : 0) . '" title="Quick Restock"><i class="bi bi-plus-square"></i></button>';
             }
             $actions .= '<a href="' . route('shop-stock.show', $firstSt) . '" class="btn btn-xs btn-outline-custom" title="View details"><i class="bi bi-eye"></i></a>';
             if (auth()->user()->isOwner() || (auth()->user()->isShopAdmin() && auth()->user()->shop_id == $firstSt->shop_id)) {
@@ -552,14 +553,14 @@ class ShopStockController extends Controller
                         . 'data-buying-price="' . (float)$firstSt->buying_price . '" '
                         . 'data-selling-price="' . (float)$firstSt->selling_price . '" '
                         . 'title="Transfer Admin Stock to Owner Stock">'
-                        . '<i class="bi bi-arrow-left-right me-1"></i><span class="d-none d-lg-inline">To Owner</span>'
+                        . '<i class="bi bi-arrow-left-right"></i><span class="d-inline d-md-none ms-1">To Owner</span>'
                         . '</button>';
                 }
                 if ($canDeleteFirst) {
                     if ($firstSt->quantity != $firstSt->remaining_quantity) {
                         $actions .= '<button type="button" class="btn btn-xs btn-outline-secondary" disabled title="Cannot delete stock batch because sales have already occurred"><i class="bi bi-trash"></i></button>';
                     } else {
-                        $actions .= '<form action="' . route('shop-stock.destroy', $firstSt) . '" method="POST" class="d-inline delete-stock-form">'
+                        $actions .= '<form action="' . route('shop-stock.destroy', $firstSt) . '" method="POST" class="d-inline delete-stock-form m-0">'
                             . csrf_field()
                             . method_field('DELETE')
                             . '<button type="button" class="btn btn-xs btn-outline-danger confirm-delete-btn" title="Delete stock batch"><i class="bi bi-trash"></i></button>'
@@ -567,8 +568,8 @@ class ShopStockController extends Controller
                     }
                 }
                 $checked = $firstSt->allow_components ? 'checked' : '';
-                $actions .= '<div class="form-check form-switch ms-1 mb-0 d-flex align-items-center" title="Toggle custom components capability on sell">
-                    <input class="form-check-input toggle-components-btn" type="checkbox" data-id="' . $firstSt->id . '" style="cursor:pointer; width: 30px; height: 16px;" ' . $checked . '>
+                $actions .= '<div class="form-check form-switch ss-comp-switch" title="Toggle custom components capability on sell">
+                    <input class="form-check-input toggle-components-btn" type="checkbox" data-id="' . $firstSt->id . '" ' . $checked . '>
                 </div>';
             }
             $actions .= $childTableHtml;
@@ -712,17 +713,19 @@ class ShopStockController extends Controller
                         $categoryId = $category->id;
                     } else {
                         $categoryId = $pData['category_id'];
+                        $category = \App\Models\Category::find($categoryId);
                     }
 
                     $item = \App\Models\Item::create([
-                        'item_name'     => $pData['new_item_name'],
-                        'category_id'   => $categoryId,
-                        'unit_id'       => !empty($pData['unit_id']) ? (int)$pData['unit_id'] : null,
-                        'brand'         => $pData['brand'] ?? null,
-                        'model'         => $pData['model'] ?? null,
-                        'specification' => $pData['specification'] ?? null,
-                        'is_admin_item' => true,
-                        'shop_id'       => $user->shop_id,
+                        'item_name'        => $pData['new_item_name'],
+                        'category_id'      => $categoryId,
+                        'unit_id'          => !empty($pData['unit_id']) ? (int)$pData['unit_id'] : null,
+                        'brand'            => $pData['brand'] ?? null,
+                        'model'            => $pData['model'] ?? null,
+                        'specification'    => $pData['specification'] ?? null,
+                        'is_admin_item'    => true,
+                        'is_pos_component' => (bool) ($category?->is_pos_component ?? false),
+                        'shop_id'          => $user->shop_id,
                     ]);
                     $itemId = $item->id;
                 } else {

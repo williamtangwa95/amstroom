@@ -103,6 +103,10 @@
             border-color: #f1f5f9;
         }
 
+        table.dataTable> :not(caption)>*>* {
+            padding: 0.62rem 0.55rem;
+        }
+
         .table thead th {
             font-size: 0.73rem !important;
             font-weight: 700 !important;
@@ -113,6 +117,19 @@
             border-bottom: 1px solid #e2e8f0 !important;
             white-space: nowrap;
             vertical-align: middle;
+        }
+
+        table.dataTable thead th {
+            font-size: 0.7rem !important;
+            letter-spacing: 0.03em !important;
+            line-height: 1.2 !important;
+            white-space: normal;
+        }
+
+        table.dataTable thead th.sorting,
+        table.dataTable thead th.sorting_asc,
+        table.dataTable thead th.sorting_desc {
+            padding-right: 1.35rem !important;
         }
 
         .table tbody tr {
@@ -236,21 +253,28 @@
 
         /* DataTables Responsive Caret Indicators (Reference Picture 1: ▶ / ▼) */
         table.dataTable.dtr-inline.collapsed>tbody>tr>td.dtr-control:before,
-        table.dataTable.dtr-inline.collapsed>tbody>tr>th.dtr-control:before {
+        table.dataTable.dtr-inline.collapsed>tbody>tr>th.dtr-control:before,
+        table.dataTable.dtr-column>tbody>tr>td.dtr-control:before,
+        table.dataTable.dtr-column>tbody>tr>th.dtr-control:before,
+        table.dataTable.dtr-column.collapsed>tbody>tr>td.dtr-control:before,
+        table.dataTable.dtr-column.collapsed>tbody>tr>th.dtr-control:before {
             display: none !important;
         }
 
         table.dataTable.dtr-inline.collapsed>tbody>tr>td.dtr-control,
-        table.dataTable.dtr-inline.collapsed>tbody>tr>th.dtr-control {
+        table.dataTable.dtr-inline.collapsed>tbody>tr>th.dtr-control,
+        table.dataTable.dtr-column.collapsed>tbody>tr>td.dtr-control,
+        table.dataTable.dtr-column.collapsed>tbody>tr>th.dtr-control {
             position: relative;
-            padding-left: 2rem !important;
+            padding-left: 1.75rem !important;
             cursor: pointer;
         }
 
-        table.dataTable.dtr-inline.collapsed>tbody>tr>td.dtr-control::after {
+        table.dataTable.dtr-inline.collapsed>tbody>tr>td.dtr-control::after,
+        table.dataTable.dtr-column.collapsed>tbody>tr>td.dtr-control::after {
             content: '▶';
             position: absolute;
-            left: 0.75rem;
+            left: 0.6rem;
             top: 50%;
             transform: translateY(-50%);
             font-size: 0.68rem;
@@ -259,7 +283,8 @@
             transition: color 0.15s ease;
         }
 
-        table.dataTable.dtr-inline.collapsed>tbody>tr.parent>td.dtr-control::after {
+        table.dataTable.dtr-inline.collapsed>tbody>tr.parent>td.dtr-control::after,
+        table.dataTable.dtr-column.collapsed>tbody>tr.parent>td.dtr-control::after {
             content: '▼';
             color: #0f172a;
         }
@@ -337,6 +362,18 @@
 
         .dataTables_wrapper {
             width: 100%;
+            max-width: 100%;
+            overflow-x: clip;
+        }
+
+        .dataTables_wrapper > .row > * {
+            min-width: 0;
+            max-width: 100%;
+        }
+
+        .dataTables_wrapper table.dataTable {
+            width: 100% !important;
+            max-width: 100% !important;
         }
 
         .dataTables_wrapper .dataTables_filter input {
@@ -581,9 +618,13 @@
         /* ── Main Content ── */
         #main-content {
             margin-left: 260px;
+            width: calc(100% - 260px);
+            max-width: calc(100% - 260px);
+            min-width: 0;
             min-height: 100vh;
             display: flex;
             flex-direction: column;
+            overflow-x: clip;
         }
 
         /* ── Top Navbar ── */
@@ -1015,6 +1056,8 @@
         .content-area {
             padding: 1.5rem;
             flex: 1;
+            min-width: 0;
+            max-width: 100%;
         }
 
         /* ── Cards ── */
@@ -1404,6 +1447,8 @@
 
             #main-content {
                 margin-left: 0;
+                width: 100%;
+                max-width: 100%;
             }
         }
 
@@ -1457,6 +1502,8 @@
 
             #main-content {
                 margin-left: 0;
+                width: 100%;
+                max-width: 100%;
             }
 
             /* Responsive Navbar adjustments */
@@ -4299,6 +4346,92 @@
                 targets: 'no-sort'
             }]
         });
+
+        // Global DataTables desktop auto-collapse fix:
+        // `min-tablet-l` forces columns always-visible at >= 768px and disables Responsive
+        // auto-collapsing, causing wide tables to burst out of their cards. Keep `min-tablet-l`
+        // below 768px (2-col mobile layout) and release it to priority-based auto-collapse at >= 768px.
+        (function() {
+            function syncDataTableMinTabletL(api) {
+                if (!api || !api.table) return;
+                const $table = $(api.table().node());
+                if (!$table.length) return;
+
+                const settings = api.settings()[0];
+                const aoCols = (settings && settings.aoColumns) ? settings.aoColumns : [];
+                const isDesktopOrTablet = window.innerWidth >= 768;
+                let changed = false;
+
+                aoCols.forEach(function(colDef) {
+                    if (!colDef || !colDef.nTh) return;
+                    const $th = $(colDef.nTh);
+                    const hasClassInTh = $th.hasClass('min-tablet-l');
+                    const hasClassInDef = Boolean(typeof colDef.sClass === 'string' && /\bmin-tablet-l\b/.test(colDef.sClass));
+
+                    if (hasClassInTh || hasClassInDef) {
+                        $th.attr('data-dt-min-tablet-l', '1');
+                    }
+
+                    if ($th.attr('data-dt-min-tablet-l') === '1') {
+                        if (isDesktopOrTablet) {
+                            if (hasClassInTh) {
+                                $th.removeClass('min-tablet-l');
+                                changed = true;
+                            }
+                            if (hasClassInDef) {
+                                colDef.sClass = colDef.sClass.replace(/\bmin-tablet-l\b/g, '').replace(/\s+/g, ' ').trim();
+                                changed = true;
+                            }
+                        } else {
+                            if (!hasClassInTh) {
+                                $th.addClass('min-tablet-l');
+                                changed = true;
+                            }
+                            if (!hasClassInDef) {
+                                colDef.sClass = ((colDef.sClass || '') + ' min-tablet-l').trim();
+                                changed = true;
+                            }
+                        }
+                    }
+                });
+
+                if (api.responsive) {
+                    if (changed && typeof api.responsive.rebuild === 'function') {
+                        api.responsive.rebuild();
+                    }
+                    api.columns.adjust();
+                    if (typeof api.responsive.recalc === 'function') {
+                        api.responsive.recalc();
+                    }
+                }
+            }
+
+            $(document).on('init.dt', function(e, settings) {
+                const api = new $.fn.dataTable.Api(settings);
+                syncDataTableMinTabletL(api);
+            });
+
+            $(document).on('draw.dt', function(e, settings) {
+                const api = new $.fn.dataTable.Api(settings);
+                if (api.responsive) {
+                    requestAnimationFrame(function() {
+                        syncDataTableMinTabletL(api);
+                    });
+                }
+            });
+
+            let dtResizeTimer = null;
+            $(window).on('resize', function() {
+                clearTimeout(dtResizeTimer);
+                dtResizeTimer = setTimeout(function() {
+                    if (!$.fn.dataTable || !$.fn.dataTable.tables) return;
+                    $($.fn.dataTable.tables(true)).each(function() {
+                        const api = $(this).DataTable();
+                        syncDataTableMinTabletL(api);
+                    });
+                }, 120);
+            });
+        })();
 
         // SweetAlert confirm for delete/reject forms (event delegation handles static & dynamic DataTables elements)
         $(document).on('click', '[data-confirm]', function(e) {

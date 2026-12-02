@@ -13,11 +13,12 @@ class Item extends Model
 
     protected $fillable = [
         'item_name', 'category_id', 'unit_id', 'specification', 'brand', 'model', 'warranty_period', 'image_path',
-        'is_admin_item', 'shop_id',
+        'is_admin_item', 'is_pos_component', 'shop_id',
     ];
 
     protected $casts = [
         'is_admin_item' => 'boolean',
+        'is_pos_component' => 'boolean',
     ];
 
     public function category()
