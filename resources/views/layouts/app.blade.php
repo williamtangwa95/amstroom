@@ -124,6 +124,12 @@
             letter-spacing: 0.03em !important;
             line-height: 1.2 !important;
             white-space: normal;
+            word-break: normal !important;
+            overflow-wrap: normal !important;
+        }
+
+        table.dataTable tbody td {
+            word-break: normal;
         }
 
         table.dataTable thead th.sorting,
@@ -1607,6 +1613,10 @@
                 min-width: 0 !important;
                 width: 100% !important;
                 max-width: 100% !important;
+            }
+
+            /* Only lock to fixed layout once DataTables Responsive has collapsed secondary columns */
+            table.dt-mobile-table.dataTable.collapsed {
                 table-layout: fixed !important;
             }
 
@@ -1616,6 +1626,7 @@
                 padding-left: 1.75rem !important;
                 padding-right: 0.35rem !important;
                 white-space: nowrap !important;
+                word-break: normal !important;
             }
 
             table.dt-mobile-table th.id-col,
@@ -1624,15 +1635,17 @@
                 padding-left: 1.75rem !important;
                 padding-right: 0.4rem !important;
                 white-space: nowrap !important;
+                word-break: normal !important;
             }
 
             table.dt-mobile-table th.compact-lead-col,
             table.dt-mobile-table td.compact-lead-col {
-                width: 112px !important;
+                width: 132px !important;
                 padding-left: 1.75rem !important;
                 padding-right: 0.45rem !important;
                 white-space: normal !important;
-                word-break: break-word !important;
+                word-break: normal !important;
+                overflow-wrap: break-word !important;
             }
 
             table.dt-mobile-table > tbody > tr > td.dtr-control {
@@ -1645,7 +1658,7 @@
             table.dt-mobile-table td:not(.dtr-control):not(.iter-col):not(.id-col):not(.compact-lead-col) {
                 width: auto !important;
                 white-space: normal !important;
-                word-break: break-word !important;
+                word-break: normal !important;
                 overflow-wrap: break-word !important;
                 padding-left: 0.5rem !important;
                 padding-right: 0.5rem !important;
@@ -4362,13 +4375,15 @@
                 const isDesktopOrTablet = window.innerWidth >= 768;
                 let changed = false;
 
+                const isMobileTable = $table.hasClass('dt-mobile-table');
                 aoCols.forEach(function(colDef) {
                     if (!colDef || !colDef.nTh) return;
                     const $th = $(colDef.nTh);
+                    const hasAllClass = $th.hasClass('all') || Boolean(typeof colDef.sClass === 'string' && /\ball\b/.test(colDef.sClass));
                     const hasClassInTh = $th.hasClass('min-tablet-l');
                     const hasClassInDef = Boolean(typeof colDef.sClass === 'string' && /\bmin-tablet-l\b/.test(colDef.sClass));
 
-                    if (hasClassInTh || hasClassInDef) {
+                    if (hasClassInTh || hasClassInDef || (isMobileTable && !hasAllClass)) {
                         $th.attr('data-dt-min-tablet-l', '1');
                     }
 

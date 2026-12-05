@@ -25,18 +25,130 @@
             color: #000;
         }
     }
+
+    .ho-detail-bar {
+        background: var(--card-bg, #ffffff);
+        border: 1px solid var(--card-border, #e2e8f0);
+        border-radius: 14px;
+        padding: 0.9rem 1.1rem;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem 1rem;
+    }
+
+    .ho-status-group {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        min-width: 0;
+    }
+
+    .ho-status-label {
+        font-size: 0.82rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--text-secondary, #64748b);
+    }
+
+    .ho-status-group .badge {
+        font-size: 0.76rem;
+        font-weight: 600;
+        padding: 0.42em 0.78em;
+        border-radius: 8px;
+        white-space: normal;
+        text-align: left;
+        line-height: 1.3;
+    }
+
+    .ho-actions-wrap {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.45rem;
+    }
+
+    .ho-action-form {
+        display: inline-flex;
+        margin: 0;
+    }
+
+    .ho-actions-wrap > .btn,
+    .ho-actions-wrap > .ho-action-form > .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.38rem;
+        white-space: nowrap;
+        font-size: 0.79rem;
+        font-weight: 600;
+        padding: 0.44rem 0.82rem;
+        border-radius: 9px;
+        line-height: 1.25;
+    }
+
+    .ho-amount-val {
+        font-size: clamp(0.88rem, 1.5vw, 1.15rem);
+        font-weight: 800;
+        line-height: 1.25;
+        word-break: break-word;
+    }
+
+    @media (max-width: 767.98px) {
+        .ho-detail-bar {
+            padding: 0.85rem;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 0.75rem;
+        }
+
+        .ho-status-group {
+            justify-content: space-between;
+            padding-bottom: 0.65rem;
+            border-bottom: 1px solid var(--card-border, #e2e8f0);
+        }
+
+        .ho-actions-wrap {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.5rem;
+            width: 100%;
+        }
+
+        .ho-actions-wrap > .btn,
+        .ho-actions-wrap > .ho-action-form,
+        .ho-actions-wrap > .ho-action-form > .btn {
+            width: 100%;
+        }
+
+        .ho-actions-wrap > .ho-btn-wide,
+        .ho-actions-wrap > .ho-action-form.ho-btn-wide {
+            grid-column: 1 / -1;
+        }
+    }
+
+    @media (max-width: 359.98px) {
+        .ho-actions-wrap {
+            grid-template-columns: 1fr;
+        }
+    }
 </style>
 
 <!-- Action Buttons / Status Banner -->
-<div class="d-flex justify-content-between align-items-center mb-4 no-print">
-    <div>
-        <span class="fs-6 me-2">Status:</span>
+<div class="ho-detail-bar mb-4 no-print">
+    <div class="ho-status-group">
+        <span class="ho-status-label">Status</span>
         @if($handover->status === 'draft')
         <span class="badge bg-secondary">Draft</span>
         @elseif($handover->status === 'submitted')
         <span class="badge bg-primary">Submitted (Pending Owner Review)</span>
         @elseif($handover->status === 'approved')
-        <span class="badge bg-info text-dark">Approved (Awaiting Cash confirmation)</span>
+        <span class="badge bg-info text-dark">Approved (Awaiting Cash Confirmation)</span>
         @elseif($handover->status === 'rejected')
         <span class="badge bg-danger">Rejected</span>
         @elseif($handover->status === 'returned')
@@ -46,61 +158,75 @@
         @endif
     </div>
     
-    <div class="d-flex gap-2">
+    <div class="ho-actions-wrap">
         <!-- Print Button -->
         <button type="button" class="btn btn-sm btn-outline-custom" onclick="window.print()">
-            <i class="bi bi-printer me-1"></i> Print Report
+            <i class="bi bi-printer"></i>
+            <span>Print Report</span>
         </button>
         <!-- Excel Download -->
         <a href="{{ route('handovers.export-excel', $handover) }}" class="btn btn-sm btn-outline-success">
-            <i class="bi bi-file-earmark-excel me-1"></i> Excel Report
+            <i class="bi bi-file-earmark-excel"></i>
+            <span>Excel Report</span>
         </a>
 
         <!-- Admin Actions -->
         @if(auth()->user()->isShopAdmin() && in_array($handover->status, ['draft', 'returned', 'submitted']))
-        <a href="{{ route('handovers.edit', $handover) }}" class="btn btn-sm btn-outline-warning">
-            <i class="bi bi-pencil me-1"></i> {{ $handover->status === 'submitted' ? 'Edit & Resubmit' : 'Edit Report' }}
+        <a href="{{ route('handovers.edit', $handover) }}" class="btn btn-sm btn-outline-warning {{ !in_array($handover->status, ['draft', 'rejected', 'returned']) ? 'ho-btn-wide' : '' }}">
+            <i class="bi bi-pencil"></i>
+            <span>{{ $handover->status === 'submitted' ? 'Edit & Resubmit' : 'Edit Report' }}</span>
         </a>
         @endif
         @if(auth()->user()->isShopAdmin() && in_array($handover->status, ['draft', 'rejected', 'returned']))
-        <form method="POST" action="{{ route('handovers.submit', $handover) }}" class="d-inline">
+        <form method="POST" action="{{ route('handovers.submit', $handover) }}" class="ho-action-form {{ !in_array($handover->status, ['draft', 'returned', 'submitted']) ? 'ho-btn-wide' : '' }}">
             @csrf
             <button type="submit" class="btn btn-sm btn-accent">
-                <i class="bi bi-check-circle me-1"></i> Submit Report
+                <i class="bi bi-check-circle"></i>
+                <span>Submit Report</span>
             </button>
         </form>
         @endif
 
         <!-- Owner Actions -->
         @if(auth()->user()->isOwner())
-            <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#assignCommissionModal">
-                <i class="bi bi-award me-1"></i> Assign Commission
-            </button>
             @if($handover->status === 'submitted')
-            <form method="POST" action="{{ route('handovers.approve', $handover) }}" class="d-inline">
+            <form method="POST" action="{{ route('handovers.approve', $handover) }}" class="ho-action-form">
                 @csrf
                 <button type="submit" class="btn btn-sm btn-success">
-                    <i class="bi bi-check-lg me-1"></i> Approve
+                    <i class="bi bi-check-lg"></i>
+                    <span>Approve</span>
                 </button>
             </form>
             @elseif($handover->status === 'approved')
-            <form method="POST" action="{{ route('handovers.disapprove', $handover) }}" class="d-inline">
+            <form method="POST" action="{{ route('handovers.disapprove', $handover) }}" class="ho-action-form">
                 @csrf
                 <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Are you sure you want to disapprove / revert approval for this handover report?')">
-                    <i class="bi bi-x-lg me-1"></i> Disapprove
+                    <i class="bi bi-x-lg"></i>
+                    <span>Disapprove</span>
                 </button>
             </form>
             @endif
 
             @if($handover->status === 'submitted' || $handover->status === 'approved')
-            <button type="button" class="btn btn-sm btn-warning text-dark" data-bs-toggle="modal" data-bs-target="#returnModal">
-                <i class="bi bi-arrow-left-right me-1"></i> Return for Modification
-            </button>
             <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#rejectModal">
-                <i class="bi bi-x-circle me-1"></i> Reject
+                <i class="bi bi-x-circle"></i>
+                <span>Reject</span>
             </button>
-            <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#confirmReceiptModal">
-                <i class="bi bi-cash-stack me-1"></i> Confirm Cash Received
+            <button type="button" class="btn btn-sm btn-warning text-dark ho-btn-wide" data-bs-toggle="modal" data-bs-target="#returnModal">
+                <i class="bi bi-arrow-left-right"></i>
+                <span>Return for Modification</span>
+            </button>
+            @endif
+
+            <button type="button" class="btn btn-sm btn-outline-info ho-btn-wide" data-bs-toggle="modal" data-bs-target="#assignCommissionModal">
+                <i class="bi bi-award"></i>
+                <span>Assign Commission</span>
+            </button>
+
+            @if($handover->status === 'submitted' || $handover->status === 'approved')
+            <button type="button" class="btn btn-sm btn-primary ho-btn-wide" data-bs-toggle="modal" data-bs-target="#confirmReceiptModal">
+                <i class="bi bi-cash-stack"></i>
+                <span>Confirm Cash Received</span>
             </button>
             @endif
         @endif
@@ -166,14 +292,14 @@
                 <div class="row g-2 mb-3">
                     <div class="col-6">
                         <div class="p-2 rounded border text-center bg-light">
-                            <span class="text-muted small">Expected Amount</span>
-                            <h5 class="fw-800 text-accent mb-0">TZS {{ number_format($ho = $handover->expected_amount, 0) }}</h5>
+                            <span class="text-muted small d-block">Expected Amount</span>
+                            <div class="ho-amount-val text-accent mb-0">TZS {{ number_format($ho = $handover->expected_amount, 0) }}</div>
                         </div>
                     </div>
                     <div class="col-6">
                         <div class="p-2 rounded border text-center bg-light">
-                            <span class="text-muted small">Actual Submitted</span>
-                            <h5 class="fw-800 text-accent mb-0">TZS {{ number_format($handover->actual_amount, 0) }}</h5>
+                            <span class="text-muted small d-block">Actual Submitted</span>
+                            <div class="ho-amount-val text-accent mb-0">TZS {{ number_format($handover->actual_amount, 0) }}</div>
                         </div>
                     </div>
                 </div>
@@ -250,20 +376,20 @@
         <!-- Sales Log -->
         <div class="card border-0 shadow-sm mb-4">
             <div class="card-header"><i class="bi bi-cart-check-fill me-2" style="color:#3fb950;"></i>Sales Log ({{ $sales->count() }})</div>
-            <div class="card-body p-0" style="max-height: 250px; overflow-y: auto;">
+            <div class="card-body p-0 table-responsive" style="max-height: 250px; overflow: auto;">
                 <table class="table table-sm table-hover mb-0">
                     <thead>
                         <tr>
                             <th>No</th>
-                            <th>Date</th>
+                            <th class="text-nowrap">Date</th>
                             <th>Product</th>
                             <th>Type</th>
-                            <th>Qty</th>
-                            <th class="text-end">Selling Price</th>
+                            <th class="text-nowrap">Qty</th>
+                            <th class="text-end text-nowrap">Selling Price</th>
                             @if(auth()->user()->isOwner())
-                            <th class="text-end">Cost</th>
+                            <th class="text-end text-nowrap">Cost</th>
                             @endif
-                            <th class="text-end">Total</th>
+                            <th class="text-end text-nowrap">Total</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -281,17 +407,17 @@
                                 @endphp
                                 <tr>
                                     <td>{{ $i++ }}</td>
-                                    <td class="small">{{ $sale->sale_date->format('Y-m-d') }}</td>
-                                    <td>{{ $item->display_name }}</td>
+                                    <td class="small text-nowrap">{{ $sale->sale_date->format('Y-m-d') }}</td>
+                                    <td style="min-width: 140px;">{{ $item->display_name }}</td>
                                     <td>
                                         <span class="badge bg-primary" style="font-size:0.6rem;">Owner</span>
                                     </td>
-                                    <td>{{ $item->quantity }} <small class="text-muted">{{ $item->unit_symbol }}</small></td>
-                                    <td class="text-end">TZS {{ number_format($priceVal, 0) }}</td>
+                                    <td class="text-nowrap">{{ $item->quantity }} <small class="text-muted">{{ $item->unit_symbol }}</small></td>
+                                    <td class="text-end text-nowrap">TZS {{ number_format($priceVal, 0) }}</td>
                                     @if(auth()->user()->isOwner())
-                                    <td class="text-end text-muted">TZS {{ number_format($item->owner_cost_price, 0) }}</td>
+                                    <td class="text-end text-muted text-nowrap">TZS {{ number_format($item->owner_cost_price, 0) }}</td>
                                     @endif
-                                    <td class="text-end fw-bold">TZS {{ number_format($priceVal * $item->quantity, 0) }}</td>
+                                    <td class="text-end fw-bold text-nowrap">TZS {{ number_format($priceVal * $item->quantity, 0) }}</td>
                                 </tr>
                             @endforeach
                         @empty
@@ -307,27 +433,27 @@
         <!-- Expenses Ledger -->
         <div class="card border-0 shadow-sm">
             <div class="card-header"><i class="bi bi-wallet2 me-2" style="color:#e94560;"></i>Expenses Ledger ({{ $expenses->count() }})</div>
-            <div class="card-body p-0" style="max-height: 250px; overflow-y: auto;">
+            <div class="card-body p-0 table-responsive" style="max-height: 250px; overflow: auto;">
                 <table class="table table-sm table-hover mb-0">
                     <thead>
                         <tr>
                             <th>No</th>
-                            <th>Date</th>
+                            <th class="text-nowrap">Date</th>
                             <th>Category</th>
                             <th>Activity</th>
                             <th>Description</th>
-                            <th class="text-end">Amount</th>
+                            <th class="text-end text-nowrap">Amount</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($expenses as $index => $exp)
                         <tr>
                             <td>{{ $index + 1 }}</td>
-                            <td class="small">{{ $exp->activity_date->format('Y-m-d') }}</td>
-                            <td><span class="badge bg-light text-dark">{{ $exp->category->name }}</span></td>
-                            <td><strong>{{ $exp->activity }}</strong></td>
-                            <td class="text-muted small">{{ $exp->description }}</td>
-                            <td class="text-end fw-bold text-danger">TZS {{ number_format($exp->amount, 0) }}</td>
+                            <td class="small text-nowrap">{{ $exp->activity_date->format('Y-m-d') }}</td>
+                            <td class="text-nowrap"><span class="badge bg-light text-dark">{{ $exp->category->name }}</span></td>
+                            <td style="min-width: 120px;"><strong>{{ $exp->activity }}</strong></td>
+                            <td class="text-muted small" style="min-width: 150px;">{{ $exp->description }}</td>
+                            <td class="text-end fw-bold text-danger text-nowrap">TZS {{ number_format($exp->amount, 0) }}</td>
                         </tr>
                         @empty
                         <tr>

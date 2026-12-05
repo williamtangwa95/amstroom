@@ -31,24 +31,24 @@
         <div class="card border-0 shadow-sm">
             <div class="card-header"><i class="bi bi-tags-fill me-2" style="color:#d29922;"></i>All Expense Categories</div>
             <div class="card-body p-3 p-md-4">
-                <table class="table table-hover align-middle w-100" id="expenseCategoriesTable">
+                <table class="table table-hover align-middle w-100 dt-mobile-table" id="expenseCategoriesTable">
                     <thead>
                         <tr>
-                            <th data-priority="1" class="text-center" style="width: 45px;">#</th>
-                            <th data-priority="1">Category Name</th>
-                            <th data-priority="3">Created By</th>
-                            <th data-priority="2">Date Created</th>
-                            <th data-priority="1" class="no-sort text-end" style="min-width: 90px;">Action</th>
+                            <th data-priority="1" class="all iter-col text-center" style="width: 45px;">#</th>
+                            <th data-priority="1" class="all primary-col">Category Name</th>
+                            <th data-priority="3" class="min-tablet-l">Created By</th>
+                            <th data-priority="2" class="min-tablet-l">Date Created</th>
+                            <th data-priority="2" class="min-tablet-l no-sort text-end">Action</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @forelse($categories as $category)
+                        @foreach($categories as $category)
                         <tr>
                             <td class="text-center">{{ $loop->iteration }}</td>
                             <td><strong>{{ $category->name }}</strong></td>
                             <td>{{ $category->creator->name ?? 'System' }}</td>
-                            <td class="text-secondary small">{{ $category->created_at->format('M d, Y H:i') }}</td>
-                            <td class="text-end">
+                            <td class="text-secondary small text-nowrap">{{ $category->created_at->format('M d, Y H:i') }}</td>
+                            <td class="text-end text-nowrap">
                                 <div class="d-flex justify-content-end gap-1">
                                     <button type="button" class="btn btn-xs btn-outline-custom btn-edit-category" data-id="{{ $category->id }}" data-name="{{ $category->name }}" title="Edit Category">
                                         <i class="bi bi-pencil"></i>
@@ -61,11 +61,7 @@
                                 </div>
                             </td>
                         </tr>
-                        @empty
-                        <tr>
-                            <td colspan="5" class="text-center py-4 text-secondary">No categories created yet.</td>
-                        </tr>
-                        @endforelse
+                        @endforeach
                     </tbody>
                 </table>
             </div>

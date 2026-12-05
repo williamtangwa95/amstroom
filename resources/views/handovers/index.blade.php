@@ -149,6 +149,30 @@
         box-shadow: 0 2px 10px rgba(15, 23, 42, .04);
         overflow: hidden;
     }
+    #handoversTable th.shop-col,
+    #handoversTable td.shop-col {
+        min-width: 130px;
+        white-space: normal;
+        word-break: normal;
+    }
+    #handoversTable th.admin-col,
+    #handoversTable td.admin-col {
+        min-width: 110px;
+        white-space: normal;
+        word-break: normal;
+    }
+    @media (max-width: 767.98px) {
+        #handoversTable th.compact-lead-col,
+        #handoversTable td.compact-lead-col {
+            width: 150px !important;
+            white-space: nowrap !important;
+            word-break: normal !important;
+        }
+        #handoversTable th.shop-col,
+        #handoversTable td.shop-col {
+            min-width: 0 !important;
+        }
+    }
 
     @media (max-width: 991.98px) {
         .ho-kpi-grid {
@@ -287,42 +311,42 @@
 </div>
 
 <div class="ho-card">
-    <div class="p-3 p-md-4">
+    <div class="p-2 p-md-3">
         <table class="table table-hover align-middle w-100 dt-mobile-table" id="handoversTable">
             <thead>
                 <tr>
-                    <th data-priority="1" class="all compact-lead-col">Handover ID</th>
-                    <th data-priority="1" class="all primary-col">Shop</th>
-                    <th data-priority="6">Shop Admin</th>
-                    <th data-priority="5">Period</th>
-                    <th data-priority="7">Owner Sales</th>
-                    <th data-priority="9">Admin Sales</th>
-                    <th data-priority="8">Expenses</th>
-                    <th data-priority="3">Expected</th>
-                    <th data-priority="3">Actual Submitted</th>
-                    <th data-priority="4">Difference</th>
-                    <th data-priority="2">Status</th>
-                    <th data-priority="6">Submitted At</th>
-                    <th data-priority="1" class="min-tablet-l no-sort text-end" style="min-width: 145px;">Actions</th>
+                    <th data-priority="1" class="all compact-lead-col text-nowrap">Handover ID</th>
+                    <th data-priority="1" class="all primary-col shop-col">Shop</th>
+                    <th data-priority="7" class="min-tablet-l admin-col">Shop Admin</th>
+                    <th data-priority="6" class="min-tablet-l text-nowrap">Period</th>
+                    <th data-priority="8" class="min-tablet-l text-nowrap text-end">Owner Sales</th>
+                    <th data-priority="10" class="min-tablet-l text-nowrap text-end">Admin Sales</th>
+                    <th data-priority="9" class="min-tablet-l text-nowrap text-end">Expenses</th>
+                    <th data-priority="4" class="min-tablet-l text-nowrap text-end">Expected</th>
+                    <th data-priority="3" class="min-tablet-l text-nowrap text-end">Actual Submitted</th>
+                    <th data-priority="5" class="min-tablet-l text-nowrap text-end">Difference</th>
+                    <th data-priority="2" class="min-tablet-l text-nowrap">Status</th>
+                    <th data-priority="7" class="min-tablet-l text-nowrap">Submitted At</th>
+                    <th data-priority="2" class="min-tablet-l no-sort text-end text-nowrap">Actions</th>
                 </tr>
             </thead>
                 <tbody>
                     @foreach($handovers as $ho)
                     <tr>
-                        <td>
+                        <td class="compact-lead-col text-nowrap">
                             <a href="{{ route('handovers.show', $ho) }}" class="fw-bold text-accent text-decoration-none">
                                 {{ $ho->handover_no }}
                             </a>
                         </td>
-                        <td>{{ $ho->shop->shop_name }}</td>
-                        <td>{{ $ho->shopAdmin->name }}</td>
-                        <td class="small">{{ $ho->start_date->format('Y-m-d') }} to {{ $ho->end_date->format('Y-m-d') }}</td>
-                        <td>TZS {{ number_format($ho->total_owner_sales, 0) }}</td>
-                        <td class="text-muted">TZS {{ number_format($ho->total_admin_sales, 0) }}</td>
-                        <td>TZS {{ number_format($ho->total_expenses, 0) }}</td>
-                        <td><strong>TZS {{ number_format($ho->expected_amount, 0) }}</strong></td>
-                        <td><strong>TZS {{ number_format($ho->actual_amount, 0) }}</strong></td>
-                        <td>
+                        <td class="primary-col shop-col">{{ $ho->shop->shop_name }}</td>
+                        <td class="admin-col">{{ $ho->shopAdmin->name }}</td>
+                        <td class="small text-nowrap">{{ $ho->start_date->format('Y-m-d') }} to {{ $ho->end_date->format('Y-m-d') }}</td>
+                        <td class="text-nowrap text-end">TZS {{ number_format($ho->total_owner_sales, 0) }}</td>
+                        <td class="text-muted text-nowrap text-end">TZS {{ number_format($ho->total_admin_sales, 0) }}</td>
+                        <td class="text-nowrap text-end">TZS {{ number_format($ho->total_expenses, 0) }}</td>
+                        <td class="text-nowrap text-end"><strong>TZS {{ number_format($ho->expected_amount, 0) }}</strong></td>
+                        <td class="text-nowrap text-end"><strong>TZS {{ number_format($ho->actual_amount, 0) }}</strong></td>
+                        <td class="text-nowrap text-end">
                             @if($ho->difference_status === 'shortage')
                             <span class="text-danger fw-600" title="Shortage">TZS {{ number_format($ho->difference, 0) }}</span>
                             @elseif($ho->difference_status === 'excess')
@@ -331,7 +355,7 @@
                             <span class="text-muted">Exact</span>
                             @endif
                         </td>
-                        <td>
+                        <td class="text-nowrap">
                             @if($ho->status === 'draft')
                             <span class="badge bg-secondary">Draft</span>
                             @elseif($ho->status === 'submitted')
@@ -348,7 +372,7 @@
                             <span class="badge bg-secondary">{{ ucfirst($ho->status) }}</span>
                             @endif
                         </td>
-                        <td class="small">{{ $ho->submitted_at ? $ho->submitted_at->format('Y-m-d H:i') : '—' }}</td>
+                        <td class="small text-nowrap">{{ $ho->submitted_at ? $ho->submitted_at->format('Y-m-d H:i') : '—' }}</td>
                         <td class="text-end text-nowrap">
                             <div class="d-inline-flex justify-content-end align-items-center gap-1 flex-nowrap">
                                 <a href="{{ route('handovers.show', $ho) }}" class="btn btn-xs btn-outline-custom" title="View details">
